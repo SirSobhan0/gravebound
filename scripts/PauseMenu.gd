@@ -5,6 +5,7 @@ signal abandon_requested
 
 var panel: Panel = null
 var resume_btn: Button = null
+var mute_btn: Button = null
 var paused: bool = false
 
 func _ready() -> void:
@@ -43,8 +44,8 @@ func _build() -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(10)
 	panel.add_theme_stylebox_override("panel", sb)
-	panel.position = Vector2(420, 150)
-	panel.size = Vector2(440, 420)
+	panel.position = Vector2(420, 120)
+	panel.size = Vector2(440, 480)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(panel)
 	var title := Label.new()
@@ -87,14 +88,31 @@ func _build() -> void:
 	_style_button(abandon_btn)
 	abandon_btn.pressed.connect(_on_abandon)
 	panel.add_child(abandon_btn)
+	mute_btn = Button.new()
+	mute_btn.position = Vector2(60, 322)
+	mute_btn.size = Vector2(320, 46)
+	mute_btn.add_theme_font_size_override("font_size", 18)
+	_style_button(mute_btn)
+	mute_btn.pressed.connect(_on_mute)
+	panel.add_child(mute_btn)
+	_refresh_mute()
 	var info := Label.new()
-	info.text = "WASD/Stick move  ·  J/A attack  ·  Q E R spells\nSPACE/B blink  ·  F/LB sacrifice minion"
-	info.position = Vector2(20, 336)
+	info.text = "WASD/Stick move  ·  J/A attack  ·  Q E R spells\nSPACE/B blink  ·  F/LB sacrifice minion  ·  M mute"
+	info.position = Vector2(20, 390)
 	info.size = Vector2(400, 50)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 13)
 	info.add_theme_color_override("font_color", Color(0.62, 0.7, 0.88))
 	panel.add_child(info)
+
+func _refresh_mute() -> void:
+	if mute_btn:
+		mute_btn.text = "Sound: Off" if Sfx.muted else "Sound: On"
+
+func _on_mute() -> void:
+	Sfx.toggle_mute()
+	_refresh_mute()
+	Sfx.play("ui", 1.0, -4.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):

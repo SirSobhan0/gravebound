@@ -67,16 +67,19 @@ const SPELLS := {
 		"bone_bolt": {"name": "Bone Bolt", "desc": "A shard that deals 125% spell damage.", "cd": 1.5, "icon": "res://assets/icon_bolt.png"},
 		"scattershot": {"name": "Scattershot", "desc": "Three shards in a spread, 90% damage each.", "cd": 2.2, "icon": "res://assets/icon_scattershot.png"},
 		"lance": {"name": "Piercing Lance", "desc": "Fast lance that pierces through enemies, 220%.", "cd": 3.0, "icon": "res://assets/icon_lance.png"},
+		"grave_volley": {"name": "Grave Volley", "desc": "Five shards in a wide fan, 65% damage each.", "cd": 2.8, "icon": "res://assets/icon_volley.png"},
 	},
 	"drain": {
 		"life_drain": {"name": "Life Drain", "desc": "Drain nearby enemies and heal 14.", "cd": 5.0, "icon": "res://assets/icon_drain.png"},
 		"blood_nova": {"name": "Blood Nova", "desc": "Large blast, heals 25% of damage dealt.", "cd": 7.0, "icon": "res://assets/icon_nova.png"},
 		"crimson_siphon": {"name": "Crimson Siphon", "desc": "Drain and heal 10 + 20% of damage dealt.", "cd": 6.0, "icon": "res://assets/icon_siphon.png"},
+		"soul_rend": {"name": "Soul Rend", "desc": "Rips the nearest foe for 260%, healing 18%.", "cd": 6.5, "icon": "res://assets/icon_rend.png"},
 	},
 	"summon": {
 		"raise_skeleton": {"name": "Raise Dead", "desc": "Raise one random minion.", "cd": 10.0, "icon": "res://assets/icon_raise.png"},
 		"bone_host": {"name": "Bone Host", "desc": "Raise two minions at once.", "cd": 14.0, "icon": "res://assets/icon_host.png"},
 		"bone_archer": {"name": "Raise Archer", "desc": "Raise a Bone Archer.", "cd": 8.0, "icon": "res://assets/icon_archer.png"},
+		"bone_colossus": {"name": "Grave Colossus", "desc": "Raise a hulking Colossus: 130 HP, 22 damage.", "cd": 12.0, "icon": "res://assets/icon_colossus.png"},
 	},
 }
 

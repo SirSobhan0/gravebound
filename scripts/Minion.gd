@@ -44,6 +44,12 @@ func _apply_sprite() -> void:
 	if ResourceLoader.exists(path):
 		sprite.texture = load(path)
 	sprite.z_index = 6
+	if kind == "Bone Colossus":
+		sprite.scale = Vector2(1.55, 1.55)
+		sprite.modulate = Color(0.82, 0.74, 1.0, 1.0)
+	else:
+		sprite.scale = Vector2(1.0, 1.0)
+		sprite.modulate = Color(1, 1, 1, 1)
 
 func _physics_process(delta: float) -> void:
 	attack_timer = maxf(0.0, attack_timer - delta)
@@ -63,7 +69,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = dir * speed
 	else:
-		if dist < 30.0:
+		var reach: float = 30.0
+		if kind == "Bone Colossus":
+			reach = 42.0
+		if dist < reach:
 			velocity = Vector2.ZERO
 			if attack_timer <= 0.0:
 				target.take_damage(damage, "minion")

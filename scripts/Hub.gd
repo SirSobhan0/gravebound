@@ -1,6 +1,7 @@
 extends Control
 
 var menu = null
+var help_menu = null
 var essence_label: Label = null
 var stats_label: Label = null
 var ring_label: Label = null
@@ -82,25 +83,25 @@ func _build() -> void:
 	essence_label.add_theme_color_override("font_color", Color(0.95, 0.8, 1.0))
 	add_child(essence_label)
 	stats_label = Label.new()
-	stats_label.position = Vector2(240, 348)
+	stats_label.position = Vector2(240, 342)
 	stats_label.size = Vector2(800, 22)
 	stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats_label.add_theme_font_size_override("font_size", 15)
 	stats_label.add_theme_color_override("font_color", Color(0.66, 0.62, 0.86))
 	add_child(stats_label)
 	ring_label = Label.new()
-	ring_label.position = Vector2(240, 370)
+	ring_label.position = Vector2(240, 362)
 	ring_label.size = Vector2(800, 24)
 	ring_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ring_label.add_theme_font_size_override("font_size", 16)
 	ring_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.55))
 	add_child(ring_label)
-	start_btn = _make_button("Start Run", Vector2(490, 400))
+	start_btn = _make_button("Start Run", Vector2(490, 388))
 	start_btn.pressed.connect(_on_start_pressed)
 	add_child(start_btn)
 	floor1_btn = Button.new()
 	floor1_btn.text = "Start from Floor 1"
-	floor1_btn.position = Vector2(272, 406)
+	floor1_btn.position = Vector2(272, 392)
 	floor1_btn.size = Vector2(200, 42)
 	floor1_btn.add_theme_font_size_override("font_size", 14)
 	floor1_btn.add_theme_color_override("font_color", Color(0.9, 0.84, 1.0))
@@ -118,15 +119,18 @@ func _build() -> void:
 	floor1_btn.add_theme_stylebox_override("pressed", fsb_h)
 	floor1_btn.pressed.connect(_on_floor1_pressed)
 	add_child(floor1_btn)
-	var up_btn := _make_button("Meta-Upgrades", Vector2(490, 468))
+	var up_btn := _make_button("Meta-Upgrades", Vector2(490, 446))
 	up_btn.pressed.connect(_on_upgrades_pressed)
 	add_child(up_btn)
-	var quit_btn := _make_button("Quit", Vector2(490, 534))
+	var help_btn := _make_button("How to Play", Vector2(490, 504))
+	help_btn.pressed.connect(_on_help_pressed)
+	add_child(help_btn)
+	var quit_btn := _make_button("Quit", Vector2(490, 562))
 	quit_btn.pressed.connect(_on_quit_pressed)
 	add_child(quit_btn)
 	var note := Label.new()
 	note.text = "WASD / Stick move  ·  J/A attack  ·  Q E R spells  ·  SPACE/B blink  ·  F sacrifice  ·  ESC/Start pause"
-	note.position = Vector2(190, 612)
+	note.position = Vector2(190, 628)
 	note.size = Vector2(900, 30)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_font_size_override("font_size", 13)
@@ -134,7 +138,7 @@ func _build() -> void:
 	add_child(note)
 	var credit := Label.new()
 	credit.text = "Design & code: Hermes Agent (Nous Research)  ·  Engine: Godot 4"
-	credit.position = Vector2(240, 680)
+	credit.position = Vector2(240, 682)
 	credit.size = Vector2(800, 20)
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	credit.add_theme_font_size_override("font_size", 12)
@@ -146,7 +150,7 @@ func _make_button(text: String, pos: Vector2) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.position = pos
-	b.size = Vector2(300, 54)
+	b.size = Vector2(300, 50)
 	b.add_theme_font_size_override("font_size", 22)
 	b.add_theme_color_override("font_color", Color(0.92, 0.86, 1.0))
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
@@ -210,6 +214,22 @@ func _on_upgrades_pressed() -> void:
 	add_child(menu)
 	if menu.has_signal("closed"):
 		menu.closed.connect(_on_menu_closed)
+
+func _on_help_pressed() -> void:
+	Sfx.play("ui", 1.0, -4.0)
+	if help_menu != null and is_instance_valid(help_menu):
+		help_menu.queue_free()
+	help_menu = load("res://scenes/HelpMenu.tscn").instantiate()
+	add_child(help_menu)
+	if help_menu.has_signal("closed"):
+		help_menu.closed.connect(_on_help_closed)
+
+func _on_help_closed() -> void:
+	if help_menu != null and is_instance_valid(help_menu):
+		help_menu.queue_free()
+	_refresh()
+	if start_btn:
+		start_btn.grab_focus.call_deferred()
 
 func _on_menu_closed() -> void:
 	if menu != null and is_instance_valid(menu):

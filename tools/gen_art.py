@@ -851,6 +851,52 @@ def icon_archer():
     return p.finish()
 
 
+def icon_volley():
+    p = Pen(32, 32)
+    p.rect((4, 4, 28, 28), (26, 22, 48, 255))
+    p.ellipse((5, 19, 13, 27), CYAN_D)
+    for ang, ln in ((-34, 14), (-17, 18), (0, 21), (17, 18), (34, 14)):
+        a = math.radians(ang - 45)
+        x0, y0 = 9, 23
+        x1, y1 = x0 + math.cos(a) * ln, y0 + math.sin(a) * ln
+        col = BONE if ang == 0 else CYAN
+        p.line([(x0, y0), (x1, y1)], col, 2)
+        p.dot(x1, y1, WHITE)
+    return p.finish()
+
+
+def icon_rend():
+    p = Pen(32, 32)
+    p.rect((4, 4, 28, 28), (34, 12, 24, 255))
+    p.ellipse((11, 8, 25, 22), BONE_SH)
+    p.ellipse((14, 11, 22, 18), (20, 16, 30, 255))
+    for off in (0, 4, 8):
+        col = (255, 150, 150, 255) if off == 4 else RED
+        p.line([(5 + off, 27), (19 + off, 6)], col, 2)
+        p.dot(19 + off, 6, RED_D)
+    p.dot(25, 25, RED)
+    return p.finish()
+
+
+def icon_colossus():
+    p = Pen(32, 32)
+    p.rect((4, 4, 28, 28), (24, 22, 42, 255))
+    p.rect((5, 19, 9, 28), BONE_SH)
+    p.rect((23, 19, 27, 28), BONE_SH)
+    p.ellipse((8, 5, 24, 21), BONE)
+    p.rect((11, 18, 21, 27), BONE)
+    p.rect((12, 10, 16, 15), (20, 16, 30, 255))
+    p.rect((17, 10, 21, 15), (20, 16, 30, 255))
+    p.dot(13, 12, RED)
+    p.dot(18, 12, RED)
+    p.line([(9, 5), (12, 2)], (210, 200, 170, 255), 1)
+    p.line([(23, 5), (20, 2)], (210, 200, 170, 255), 1)
+    p.line([(13, 23), (13, 27)], BONE_SH, 1)
+    p.line([(16, 23), (16, 27)], BONE_SH, 1)
+    p.line([(19, 23), (19, 27)], BONE_SH, 1)
+    return p.finish()
+
+
 def recolor(img, mapping):
     out = img.copy()
     px = out.load()
@@ -947,6 +993,9 @@ def main():
     save(icon_siphon(), "icon_siphon.png")
     save(icon_host(), "icon_host.png")
     save(icon_archer(), "icon_archer.png")
+    save(icon_volley(), "icon_volley.png")
+    save(icon_rend(), "icon_rend.png")
+    save(icon_colossus(), "icon_colossus.png")
     save(icon_bolt(), "icon_bolt.png")
     save(icon_drain(), "icon_drain.png")
     save(icon_raise(), "icon_raise.png")

@@ -180,7 +180,7 @@ func _ready() -> void:
 	await tree.process_frame
 
 	# 7. menu scenes build without error
-	for scene_path in ["res://scenes/Hub.tscn", "res://scenes/UpgradeMenu.tscn", "res://scenes/Win.tscn", "res://scenes/Lose.tscn", "res://scenes/BoonSelect.tscn", "res://scenes/SpellSelect.tscn", "res://scenes/PauseMenu.tscn", "res://scenes/BearerSelect.tscn"]:
+	for scene_path in ["res://scenes/Hub.tscn", "res://scenes/UpgradeMenu.tscn", "res://scenes/Win.tscn", "res://scenes/Lose.tscn", "res://scenes/BoonSelect.tscn", "res://scenes/SpellSelect.tscn", "res://scenes/PauseMenu.tscn", "res://scenes/BearerSelect.tscn", "res://scenes/HelpMenu.tscn"]:
 		var ui = load(scene_path).instantiate()
 		add_child(ui)
 		await tree.process_frame

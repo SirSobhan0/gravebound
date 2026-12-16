@@ -9,12 +9,28 @@ var players: Array[AudioStreamPlayer] = []
 var next_player: int = 0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in range(8):
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -8.0
 		add_child(p)
 		players.append(p)
 	_build()
+
+var muted: bool = false
+
+func toggle_mute() -> bool:
+	muted = not muted
+	if muted:
+		for p in players:
+			p.stop()
+	return muted
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_M or event.physical_keycode == KEY_M:
+			toggle_mute()
+			get_viewport().set_input_as_handled()
 
 func _build() -> void:
 	streams["hit"] = _make(0.10, "hit", 140.0)
@@ -72,6 +88,8 @@ func _make(duration: float, kind: String, freq: float) -> AudioStreamWAV:
 	return wav
 
 func play(sound: String, pitch: float = 1.0, volume: float = 0.0) -> void:
+	if muted:
+		return
 	if not streams.has(sound):
 		return
 	if players.is_empty():

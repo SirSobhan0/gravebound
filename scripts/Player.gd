@@ -235,6 +235,10 @@ func _cast_bolt() -> void:
 			_fire_bolt(facing.rotated(off), base * 0.9, 540.0, false, (float(k) - 1.0) * 1.1)
 	elif id == "lance":
 		_fire_bolt(facing, base * 2.2, 900.0, true)
+	elif id == "grave_volley":
+		for k in range(5):
+			var offv: float = (float(k) - 2.0) * 0.17
+			_fire_bolt(facing.rotated(offv), base * 0.65, 520.0, false, (float(k) - 2.0) * 0.4)
 	else:
 		var count: int = 1 + extra
 		for k in range(count):
@@ -247,6 +251,9 @@ func _cast_bolt() -> void:
 func _cast_drain() -> void:
 	var id: String = RunState.spell_id("drain")
 	var base: float = base_attack() * SaveManager.spell_damage_bonus * RunState.spell_mult * RunState.damage_dealt_mult
+	if id == "soul_rend":
+		_cast_soul_rend(base)
+		return
 	var radius: float = 140.0
 	var mult: float = 0.9
 	var flat_heal: float = 14.0
@@ -276,6 +283,29 @@ func _cast_drain() -> void:
 	if dealt > 0.0:
 		heal(flat_heal + dealt * leech)
 
+func _cast_soul_rend(base: float) -> void:
+	var best = null
+	var best_dist: float = 230.0
+	for body in get_tree().get_nodes_in_group("enemy"):
+		if body == null or not is_instance_valid(body):
+			continue
+		var d: float = global_position.distance_to(body.global_position)
+		if d < best_dist:
+			best = body
+			best_dist = d
+	var host = _host()
+	if best != null:
+		var dmg: float = base * 2.6
+		best.take_damage(dmg, "player")
+		heal(dmg * 0.18)
+		if host:
+			Fx.burst(host, best.global_position, Color(1.0, 0.35, 0.5), 16, 170.0)
+		Sfx.play("drain", 1.0, -2.0)
+	else:
+		if host:
+			Fx.burst(host, global_position, Color(0.6, 0.4, 0.7), 6, 80.0)
+		Sfx.play("ui", 0.6, -4.0)
+
 func _cast_summon() -> void:
 	var id: String = RunState.spell_id("summon")
 	var existing: int = get_tree().get_nodes_in_group("minion").size()
@@ -288,9 +318,17 @@ func _cast_summon() -> void:
 		var minion = load("res://scenes/Minion.tscn").instantiate()
 		minion.position = global_position + Vector2(randf_range(-30.0, 30.0), randf_range(-30.0, 30.0))
 		var kind: String = str(kinds[randi() % kinds.size()])
+		var hp: float = 40.0
+		var dmg: float = 10.0
+		var spd: float = 140.0
 		if id == "bone_archer":
 			kind = "Bone Archer"
-		minion.setup(40.0 * SaveManager.minion_health_bonus, 10.0, 140.0, kind)
+		elif id == "bone_colossus":
+			kind = "Bone Colossus"
+			hp = 130.0
+			dmg = 22.0
+			spd = 95.0
+		minion.setup(hp * SaveManager.minion_health_bonus, dmg, spd, kind)
 		_spawn(minion)
 		spawned += 1
 	if spawned > 0:

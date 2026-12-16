@@ -249,7 +249,7 @@ func _ready() -> void:
 		failures.append("SpellSelect missing spell columns")
 	else:
 		for slot in spell_scene.option_buttons.keys():
-			if spell_scene.option_buttons[slot].size() != 3:
+			if spell_scene.option_buttons[slot].size() != 4:
 				failures.append("SpellSelect column %s has %d options" % [slot, spell_scene.option_buttons[slot].size()])
 	spell_scene.queue_free()
 	await tree.process_frame

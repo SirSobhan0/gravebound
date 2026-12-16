@@ -23,6 +23,7 @@ run_scene CombatTest
 run_scene EconomyTest
 run_scene SaveTest
 run_scene ComplexityTest
+run_scene VariantsTest
 run_scene RingTest
 run_scene BearerTest
 run_scene InventoryTest
