@@ -9,3 +9,6 @@ gravebound-web.zip
 *.tmp
 *.log
 tests/tmp_*.gd
+
+# Release staging (built by CI or locally)
+dist/

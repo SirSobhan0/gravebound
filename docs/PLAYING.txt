@@ -1,0 +1,72 @@
+GRAVEBOUND — how to play
+========================
+
+You are the cursed necromantic Ring. It chooses a random mortal, who descends
+100 floors in 5 acts, levels the Ring, learns skills, gathers relics and grows
+a party. Death leaves the Ring on that floor for the next mortal.
+
+The same three downloads:
+  * gravebound-web.zip            — play in a browser (desktop or phone)
+  * gravebound-linux-x86_64.zip   — native Linux build (x86_64)
+  * gravebound-windows-x86_64.zip — native Windows build (x86_64)
+
+--------------------------------------------------------------------------------
+WEB (any OS, desktop or phone)
+--------------------------------------------------------------------------------
+Browsers block WebAssembly from file:// pages, so serve the folder locally:
+
+    unzip gravebound-web.zip -d gravebound-web
+    cd gravebound-web
+    python3 -m http.server 8000
+
+Then open http://localhost:8000/ in a desktop browser. On a phone, serve it
+from your computer and open http://<computer-ip>:8000/ on the same Wi-Fi.
+
+If the game is published with GitHub Pages, you can also play at:
+    https://sirsobhan0.github.io/gravebound/
+
+--------------------------------------------------------------------------------
+LINUX
+--------------------------------------------------------------------------------
+    unzip gravebound-linux-x86_64.zip -d gravebound-linux
+    cd gravebound-linux
+    chmod +x gravebound.x86_64
+    ./gravebound.x86_64
+
+Keep gravebound.pck next to gravebound.x86_64. Needs Vulkan or OpenGL 3.3.
+
+--------------------------------------------------------------------------------
+WINDOWS
+--------------------------------------------------------------------------------
+    Unzip gravebound-windows-x86_64.zip
+    Run gravebound.exe
+
+Keep gravebound.pck next to gravebound.exe. If Windows SmartScreen warns about
+an unsigned app, choose "More info" -> "Run anyway".
+
+--------------------------------------------------------------------------------
+CONTROLS
+--------------------------------------------------------------------------------
+Move           WASD / Left stick (or D-pad)
+Melee attack   J / A
+Blink          Space / B (teleport dash, i-frames)
+Skill buttons  Q E R T C V / X Y RB Back LT RT — only your born buttons work
+               (1 to 6 depending on the mortal, depth and mutation)
+Sacrifice      F / LB (consume a risen minion to heal)
+Use item       G / R3 (one-use flask, bomb, charm, shard or ward)
+Draft a card   1 2 3 / D-pad + A
+Reroll draft   R (15 souls)
+Pause          Esc / Start
+Mute           M
+
+Tips
+  * Your skill buttons are fixed at birth: floor 1 mortals usually have one,
+    deep-floor mortals can have up to six. The Ring fills them, never adds them.
+  * Starting skills always come from your class's own school; mutated mortals
+    start with extra buttons and extra class skills.
+  * Every boss drops a relic and an item. Libraries grant a skill draft (your
+    Ring Echo comes first). Blood Altars trade 18% max HP for a boon.
+  * Drafting a skill you already know upgrades it to Lv2 or Lv3.
+
+Design & code: Hermes Agent (Nous Research). Engine: Godot 4.7.2.
+Source: https://github.com/SirSobhan0/gravebound
