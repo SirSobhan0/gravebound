@@ -337,7 +337,25 @@ func _ready() -> void:
 	RunState.start_run("knight", 1)
 	if RunState.slot_bonus != 2 or RunState.born_slots != 3 or RunState.skills.size() != 3:
 		failures.append("heavy mutation wrong: bonus %d born %d skills %d" % [RunState.slot_bonus, RunState.born_slots, RunState.skills.size()])
+	for sid in RunState.skills:
+		if RunState.skill_school(str(sid)) != "iron":
+			failures.append("starting skill not from class school: " + str(sid))
 	RunState.heavy_mutation_chance = 0.0
+	# Buttons are exactly the born count: no third skill can ever be learned with 2 buttons.
+	RunState.debug_force_slots = 2
+	RunState.set_bearer("lich")
+	RunState.reset()
+	if RunState.skill_slot_count() != 2:
+		failures.append("two-button mortal has %d buttons" % RunState.skill_slot_count())
+	var pool_two: Array = RunState.class_start_pool()
+	if not pool_two.is_empty():
+		if not RunState.learn_skill(str(pool_two[0])):
+			failures.append("second skill could not fill the second born button")
+	if RunState.skills.size() != 2:
+		failures.append("two-button mortal holds %d skills" % RunState.skills.size())
+	if not pool_two.is_empty() and RunState.learn_skill(str(pool_two[1 % pool_two.size()])):
+		failures.append("learned a third skill with only two born buttons")
+	RunState.debug_force_slots = -1                                                         
 	RunState.set_bearer("lich")
 	RunState.reset()
 	var cap_before: int = RunState.born_slots

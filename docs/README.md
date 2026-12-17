@@ -9,7 +9,7 @@ Gravebound is a top-down 2D roguelite with a procedural **100-floor dungeon in f
 ## Features
 
 - **The Ring chooses:** every run starts with a randomly drawn mortal from **12 classes**, each with its own sprite, palette, weapon and attack style — Lich, Knight, Pyromancer, Rogue, Ranger, Cleric, Barbarian, Wretch, Duelist, Necromancer, Sorcerer, Berserker. Each class also leans toward a different **born skill-slot capacity** (rogue/duelist/ranger/sorcerer/necromancer +1, berserker −1).
-- **Born skill slots — the one limit the Ring cannot raise:** a mortal's slot capacity is a floor-scaled norm (1 on Floors 1–19, 2 on 20–39, 3 on 40–59, 4 on 60–79, 5 on 80–99, 6 on Floor 100), shifted by class tendency and a **mutation**: 22% chance of +1 slot and +1 starting skill, 5% chance of +2 slots and +2 starting skills. Mutated mortals can therefore open with 2–3 skills and can reach **up to 6 skill slots**; the Ring's levels unlock slots only up to the born cap. Slots unlock at Ring levels 1/2/4/6/8/10/12/14.
+- **Born skill slots — the one limit the Ring cannot raise:** a mortal's slot capacity is a floor-scaled norm (1 on Floors 1–19, 2 on 20–39, 3 on 40–59, 4 on 60–79, 5 on 80–99, 6 on Floor 100), shifted by class tendency (rogue/duelist/ranger/sorcerer/necromancer +1, berserker −1) and a **mutation**: 22% chance of +1 slot and +1 starting skill, 5% chance of +2 slots and +2 starting skills. These slots are your **skill buttons from the start** — the HUD shows only that many buttons and only those keys work (Q, E, R, T, C, V in order). The Ring never adds a button; Ring levels only offer drafts while born buttons are still empty (levels 2/4/6/8/10/12/14). A two-button mortal can never learn a third skill. Starting skills — including mutation extras — come only from the bearer's own class school.
 - **Mortal beginnings:** a bearer starts with one skill — the starting skill of their school — plus one per mutation step.
 - **Starting parties:** nobody brings company to Floor 1 unless the companion roll fires (18%). The dungeon sends 1 companion from Floor 10, 2 from 25, 3 from 45, 4 from 70, plus one for the Necromancer; party cap 5 (6 with Death March). Party members have **no personal names**: each is a random class with 1–2 of that class's skills and a **distinct look** from 36 generated adventurer portraits, so no two members of a party look alike. They fight with weapons and cast their skill periodically.
 - **Ring leveling (30 levels):** kills feed the Ring (10 XP each, 20 for elites). Each level grants +5 max HP, +1.5 attack and +3% skill damage. Boon drafts at 3, 5, 8, 12, 16, 20, 24 and 28.
@@ -42,7 +42,7 @@ Gravebound is a top-down 2D roguelite with a procedural **100-floor dungeon in f
 | Move | WASD | Left stick / D-pad |
 | Melee attack | J | A |
 | Blink teleport | Space | B |
-| Skill 1–6 | Q / E / R / T / C / V | X / Y / RB / Back / LT / RT |
+| Skill buttons | Q / E / R / T / C / V (only as many as the mortal was born with) | X / Y / RB / Back / LT / RT |
 | Sacrifice minion | F | LB |
 | Use item | G | R3 |
 | Draft card | 1 / 2 / 3 | D-pad + A |

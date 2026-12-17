@@ -409,15 +409,33 @@ func reset() -> void:
 	if SKILLS.has(start):
 		skills.append(start)
 		skill_levels[start] = 1
+	# Extra starting skills exist only through mutation, and only from the class's
+	# own school — never the Ring's school.
 	var extra: int = maxi(0, mini(1 + slot_bonus, born_slots) - 1)
+	var class_pool: Array = class_start_pool()
 	for i in range(extra):
-		var pool: Array = available_skill_ids()
-		if pool.is_empty():
+		if class_pool.is_empty():
 			break
-		var pick: String = str(pool[randi_range(0, pool.size() - 1)])
+		var pick: String = str(class_pool[randi_range(0, class_pool.size() - 1)])
+		class_pool.erase(pick)
+		if skills.has(pick):
+			continue
 		skills.append(pick)
 		skill_levels[pick] = 1
 	skills_changed.emit()
+
+# Tier-1 skills of the bearer's own class school (never the Ring's spells).
+func class_start_pool() -> Array:
+	var out: Array = []
+	var school: String = bearer_school()
+	for id in SKILLS.keys():
+		if str(SKILLS[id].get("school", "")) != school:
+			continue
+		if int(SKILLS[id].get("tier", 1)) != 1:
+			continue
+		if not skills.has(str(id)):
+			out.append(str(id))
+	return out
 
 # The Ring cannot raise a mortal past the gift they were born with: each bearer
 # arrives with a floor-scaled norm of skill slots, a class tendency, and a small
@@ -549,7 +567,9 @@ func _apply_level_gain(level: int) -> void:
 	max_hp_bonus += RING_HP_PER_LEVEL
 	attack_flat += RING_ATTACK_PER_LEVEL
 	spell_mult += RING_SPELL_PER_LEVEL
-	if _usable_slots(level) > _usable_slots(level - 1):
+	# The Ring can only offer drafts while the mortal still has unfilled born slots.
+	# It can never add a button: born_slots is the hard cap.
+	if SKILL_SLOTS_BY_LEVEL.has(level) and (skills.size() + pending_skill_picks) < born_slots:
 		pending_skill_picks += 1
 	if BOON_PICK_LEVELS.has(level):
 		pending_boon_picks += 1
@@ -562,16 +582,15 @@ func _ring_slots_at(level: int) -> int:
 			count += 1
 	return count
 
-func _usable_slots(level: int) -> int:
+# Usable buttons = the mortal's born capacity, immediately. Ring levels only
+# open drafts to fill empty buttons; they never create new ones.
+func _usable_slots(_level: int) -> int:
 	if debug_open_slots >= 0:
 		return clampi(debug_open_slots, 1, MAX_SKILL_SLOTS)
-	return clampi(_ring_slots_at(level) + slot_bonus, 1, born_slots)
+	return clampi(born_slots, 1, MAX_SKILL_SLOTS)
 
 func skill_slot_count() -> int:
-	return _usable_slots(ring_level)
-
-func slot_cap() -> int:
-	return born_slots
+	return clampi(_usable_slots(ring_level), 1, MAX_SKILL_SLOTS)
 
 func form_stage() -> int:
 	if ring_level >= 7:
@@ -672,6 +691,9 @@ func available_skill_ids() -> Array:
 
 func roll_skill_choices(count: int) -> Array:
 	var pool: Array = available_skill_ids()
+	# With every born button filled, drafts may only refine known skills.
+	if skills.size() >= skill_slot_count():
+		pool.clear()
 	var upgrades: Array = []
 	for id in skills:
 		if can_upgrade(str(id)):

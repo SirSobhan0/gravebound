@@ -25,19 +25,20 @@ func _ready() -> void:
 	if SaveManager.ring_floor != SaveManager.RING_MAX_FLOOR:
 		failures.append("ring floor not clamped: %d" % SaveManager.ring_floor)
 
-	# 2. Ring leveling: mortals start with one skill; levels give stats and slots.
+	# 2. Ring leveling: mortals start with one skill; born slots are the buttons from the start.
 	RunState.set_bearer("lich")
 	RunState.mutation_chance = 0.0
 	RunState.heavy_mutation_chance = 0.0
 	RunState.party_mutation_chance = 0.0
-	RunState.debug_force_slots = 6
+	RunState.debug_force_slots = 4
+	RunState.debug_open_slots = -1
 	RunState.reset()
 	if RunState.ring_level != 1 or RunState.ring_xp != 0:
 		failures.append("ring did not start at level 1")
 	if RunState.skills.size() != 1:
 		failures.append("mortal started with %d skills" % RunState.skills.size())
-	if RunState.skill_slot_count() != 1:
-		failures.append("slots at level 1 wrong: %d" % RunState.skill_slot_count())
+	if RunState.skill_slot_count() != 4:
+		failures.append("born buttons not available at level 1: %d" % RunState.skill_slot_count())
 	if RunState.form_name() != "Mortal":
 		failures.append("level 1 form wrong: " + RunState.form_name())
 
@@ -48,8 +49,8 @@ func _ready() -> void:
 		failures.append("ring did not reach level 2: %d" % RunState.ring_level)
 	if RunState.pending_skill_picks != 1:
 		failures.append("level 2 did not grant a skill pick: %d" % RunState.pending_skill_picks)
-	if RunState.skill_slot_count() != 2:
-		failures.append("level 2 should open a second slot")
+	if RunState.skill_slot_count() != 4:
+		failures.append("ring changed the born button count: %d" % RunState.skill_slot_count())
 	if absf(RunState.max_hp_bonus - (hp_before + RunState.RING_HP_PER_LEVEL)) > 0.01:
 		failures.append("level 2 did not grant HP")
 	if absf(RunState.attack_flat - (atk_before + RunState.RING_ATTACK_PER_LEVEL)) > 0.01:
@@ -84,7 +85,7 @@ func _ready() -> void:
 		RunState.add_ring_xp(RunState.ring_xp_needed())
 	if RunState.form_name() != "Hollowed":
 		failures.append("level 5 form wrong: " + RunState.form_name())
-	if RunState.skill_slot_count() != 3:
+	if RunState.skill_slot_count() != 4:
 		failures.append("level 5 slots wrong: %d" % RunState.skill_slot_count())
 	while RunState.ring_level < 7:
 		RunState.add_ring_xp(RunState.ring_xp_needed())

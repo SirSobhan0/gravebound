@@ -135,7 +135,7 @@ func _build() -> void:
 	start_btn.grab_focus.call_deferred()
 
 	var note := Label.new()
-	note.text = "12 mortals can find the Ring. A mortal's born skill slots are a hard limit the Ring cannot raise — depth and mutation decide how many. Lower floors bring no companions; deeper ones bring larger parties."
+	note.text = "12 mortals can find the Ring. Your born skill buttons are the only ones you get — the Ring cannot add more, only help fill them. Lower floors bring no companions; deeper ones bring larger parties."
 	note.position = Vector2(240, 656)
 	note.size = Vector2(800, 24)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -160,7 +160,7 @@ func _stats_text(data: Dictionary) -> String:
 		lines.append("Damage taken %+d%%" % (-dr_pct))
 	if lines.size() == 1:
 		lines.append("No weakness, no gift.")
-	var slot_line: String = "Skill slots %d born" % RunState.born_slots
+	var slot_line: String = "Skill buttons: %d born" % RunState.born_slots
 	if RunState.is_mutated():
 		slot_line += "  ·  MUTATION +%d" % RunState.slot_bonus
 	slot_line += "  ·  begins with %d skill%s" % [RunState.skills.size(), "" if RunState.skills.size() == 1 else "s"]

@@ -169,21 +169,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if Input.is_action_just_pressed("attack") and attack_timer <= 0.0:
 		attack()
-	if Input.is_action_just_pressed("spell_a") and spell_timers[0] <= 0.0:
+	if Input.is_action_just_pressed("spell_a") and RunState.skill_slot_count() > 0 and spell_timers[0] <= 0.0:
 		_trigger_skill(0)
-	if Input.is_action_just_pressed("spell_b") and spell_timers[1] <= 0.0:
+	if Input.is_action_just_pressed("spell_b") and RunState.skill_slot_count() > 1 and spell_timers[1] <= 0.0:
 		_trigger_skill(1)
-	if Input.is_action_just_pressed("spell_c") and spell_timers[2] <= 0.0:
+	if Input.is_action_just_pressed("spell_c") and RunState.skill_slot_count() > 2 and spell_timers[2] <= 0.0:
 		_trigger_skill(2)
-	if Input.is_action_just_pressed("spell_d") and spell_timers[3] <= 0.0:
+	if Input.is_action_just_pressed("spell_d") and RunState.skill_slot_count() > 3 and spell_timers[3] <= 0.0:
 		_trigger_skill(3)
-	if Input.is_action_just_pressed("spell_e") and spell_timers[4] <= 0.0:
+	if Input.is_action_just_pressed("spell_e") and RunState.skill_slot_count() > 4 and spell_timers[4] <= 0.0:
 		_trigger_skill(4)
-	if Input.is_action_just_pressed("spell_f") and spell_timers[5] <= 0.0:
+	if Input.is_action_just_pressed("spell_f") and RunState.skill_slot_count() > 5 and spell_timers[5] <= 0.0:
 		_trigger_skill(5)
 
 func _trigger_skill(slot: int) -> void:
-	if slot >= RunState.skills.size() or slot >= spell_timers.size():
+	if slot >= RunState.skills.size() or slot >= RunState.skill_slot_count() or slot >= spell_timers.size():
 		return
 	cast_skill(slot)
 	spell_timers[slot] = skill_cooldowns[slot] * RunState.spell_cd_mult * RunState.omen_cd_mult()
@@ -289,7 +289,7 @@ func attack() -> void:
 		heal(total_dealt * RunState.lifesteal)
 
 func cast_skill(slot: int) -> void:
-	if slot < 0 or slot >= RunState.skills.size():
+	if slot < 0 or slot >= RunState.skills.size() or slot >= RunState.skill_slot_count():
 		return
 	var id: String = str(RunState.skills[slot])
 	var data: Dictionary = RunState.skill_data(id)

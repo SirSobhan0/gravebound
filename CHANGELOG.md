@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.1 — "Only Your Buttons" (2026-12-17)
+
+- **Born slots are now the actual skill buttons from turn one.** `skill_slot_count()` equals the mortal's born capacity; the HUD renders only that many buttons (Q, E, R, T, C, V in order) and moves Blink right after them. Keys for slots the mortal was not born with do nothing and are not shown. Empty born buttons show dimmed until filled.
+- **The Ring can never add a button.** Ring levels only grant skill drafts while `skills.size() + pending_skill_picks < born_slots`; once every born button is full, drafts offer refinements only. `learn_skill` rejects any new skill beyond the born cap (a force-6 or two-button mortal can never hold more skills than buttons).
+- **Starting spells are class-only.** Mutation extras are now drawn from an explicit `class_start_pool()` — tier-1 skills of the bearer's own school — and never from the Ring's school.
+- HUD shows `Buttons n/m`; BearerSelect says "Skill buttons: N born"; help overlay and docs updated.
+- Tests: RingTest updated for immediate born buttons + pick gating; GrandTest asserts 2-button mortal cannot learn a third skill and all starting skills match the class school. All 19 runs pass.
+
 ## v1.5.0 — "Born Limits" (2026-12-17)
 
 ### Mortal-born skill slots

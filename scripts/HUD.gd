@@ -26,6 +26,8 @@ var ability_labels: Array = []
 var ability_icons: Array = []
 var ability_keys: Array[String] = ["Q", "E", "R", "T", "C", "V", "SP"]
 var ability_level_labels: Array = []
+var ability_rows: Array = []
+var blink_slot_pos: int = 6
 var shown_skills: int = 0
 
 func _ready() -> void:
@@ -125,8 +127,9 @@ func _build() -> void:
 	items_label.add_theme_color_override("font_color", Color(0.62, 0.9, 1.0))
 	add_child(items_label)
 
-	# ability slots (bottom-left): up to six skills plus blink
+	# ability slots (bottom-left): up to six skills plus blink; only born slots are shown
 	for i in range(7):
+		var row: Array = []
 		var pos := Vector2(22.0 + float(i) * 54.0, 642.0)
 		var slot_bg := ColorRect.new()
 		slot_bg.color = Color(0.07, 0.05, 0.12, 0.85)
@@ -134,6 +137,7 @@ func _build() -> void:
 		slot_bg.size = Vector2(46.0, 46.0)
 		slot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(slot_bg)
+		row.append(slot_bg)
 		var icon := TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -141,6 +145,7 @@ func _build() -> void:
 		icon.size = Vector2(40, 40)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(icon)
+		row.append(icon)
 		ability_icons.append(icon)
 		var overlay := ColorRect.new()
 		overlay.color = Color(0, 0, 0, 0)
@@ -148,6 +153,7 @@ func _build() -> void:
 		overlay.size = Vector2(46, 46)
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(overlay)
+		row.append(overlay)
 		ability_overlays.append(overlay)
 		var key_label := Label.new()
 		key_label.text = ability_keys[i]
@@ -157,6 +163,7 @@ func _build() -> void:
 		key_label.add_theme_font_size_override("font_size", 11)
 		key_label.add_theme_color_override("font_color", Color(0.75, 0.72, 0.9))
 		add_child(key_label)
+		row.append(key_label)
 		var cd_label := Label.new()
 		cd_label.text = ""
 		cd_label.position = pos + Vector2(0, 24)
@@ -165,6 +172,7 @@ func _build() -> void:
 		cd_label.add_theme_font_size_override("font_size", 12)
 		cd_label.add_theme_color_override("font_color", Color(1, 1, 1))
 		add_child(cd_label)
+		row.append(cd_label)
 		ability_labels.append(cd_label)
 		if i < 6:
 			var lv_label := Label.new()
@@ -175,7 +183,9 @@ func _build() -> void:
 			lv_label.add_theme_font_size_override("font_size", 10)
 			lv_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
 			add_child(lv_label)
+			row.append(lv_label)
 			ability_level_labels.append(lv_label)
+		ability_rows.append(row)
 
 	# boss bar
 	boss_bg = ColorRect.new()
@@ -250,7 +260,7 @@ func _build() -> void:
 	hint.position = Vector2(250, 700)
 	hint.size = Vector2(1010, 18)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T C V skills  ·  SPACE/B blink  ·  F/LB sacrifice  ·  G/R3 item  ·  ESC/Start pause"
+	hint.text = "WASD/Stick move  ·  J/A attack  ·  Skills: only your born buttons (Q E R T C V)  ·  SPACE/B blink  ·  F/LB sacrifice  ·  G/R3 item  ·  ESC/Start pause"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.62, 0.58, 0.8, 0.9))
 	add_child(hint)
@@ -276,6 +286,17 @@ func show_floor_banner(floor_number: int, act_text: String = "") -> void:
 		show_flash("%s  ·  %s" % [prefix, omen_txt])
 
 func refresh_skills() -> void:
+	var slot_total: int = clampi(RunState.skill_slot_count(), 1, 6)
+	for i in range(ability_rows.size()):
+		var is_blink_row: bool = i == 6
+		var show_row: bool = is_blink_row or i < slot_total
+		for node in ability_rows[i]:
+			node.visible = show_row
+	if blink_slot_pos != slot_total and ability_rows.size() > 6:
+		var dx: float = float(slot_total - blink_slot_pos) * 54.0
+		for node in ability_rows[6]:
+			node.position.x += dx
+		blink_slot_pos = slot_total
 	var icons: Array[String] = []
 	for id in RunState.skills:
 		icons.append(RunState.skill_icon(str(id)))
@@ -347,7 +368,7 @@ func _process(delta: float) -> void:
 	else:
 		ring_label.text = "Ring Lv %d  ·  %d/%d XP  ·  %s" % [RunState.ring_level, RunState.ring_xp, RunState.ring_xp_needed(), RunState.form_name()]
 	ring_fill.size.x = 316.0 * RunState.ring_progress()
-	boons_label.text = "Boons %d  ·  %s  ·  %s  ·  Slots %d/%d" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name(), RunState.skills.size(), RunState.skill_slot_count()]
+	boons_label.text = "Boons %d  ·  %s  ·  %s  ·  Buttons %d/%d" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name(), RunState.skills.size(), RunState.skill_slot_count()]
 	if items_label:
 		var names: Array[String] = []
 		for it in RunState.items:
