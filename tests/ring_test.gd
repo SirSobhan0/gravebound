@@ -1,7 +1,7 @@
 extends Node2D
 
-# "The Ring Remembers": persistent floor progression, cycle (NG+) scaling,
-# and starting deeper with extra boon picks.
+# The Ring: persistent floor memory, cycle (NG+) scaling, live leveling that
+# grants stats and skill slots, body transformation, boon drafts and banking.
 
 func _ready() -> void:
 	var tree = get_tree()
@@ -25,26 +25,99 @@ func _ready() -> void:
 	if SaveManager.ring_floor != SaveManager.RING_MAX_FLOOR:
 		failures.append("ring floor not clamped: %d" % SaveManager.ring_floor)
 
-	# 2. SpellSelect launches the run from the pending floor and queues the
-	#    extra boon picks owed for skipped floors.
+	# 2. Ring leveling: mortals start with one skill; levels give stats and slots.
+	RunState.set_bearer("lich")
 	RunState.reset()
-	RunState.pending_start_floor = 3
-	var spell_scene = load("res://scenes/SpellSelect.tscn").instantiate()
-	add_child(spell_scene)
+	if RunState.ring_level != 1 or RunState.ring_xp != 0:
+		failures.append("ring did not start at level 1")
+	if RunState.skills.size() != 1:
+		failures.append("mortal started with %d skills" % RunState.skills.size())
+	if RunState.skill_slot_count() != 1:
+		failures.append("slots at level 1 wrong: %d" % RunState.skill_slot_count())
+	if RunState.form_name() != "Mortal":
+		failures.append("level 1 form wrong: " + RunState.form_name())
+
+	var hp_before: float = RunState.max_hp_bonus
+	var atk_before: float = RunState.attack_flat
+	RunState.add_ring_xp(RunState.ring_xp_needed())
+	if RunState.ring_level != 2:
+		failures.append("ring did not reach level 2: %d" % RunState.ring_level)
+	if RunState.pending_skill_picks != 1:
+		failures.append("level 2 did not grant a skill pick: %d" % RunState.pending_skill_picks)
+	if RunState.skill_slot_count() != 2:
+		failures.append("level 2 should open a second slot")
+	if absf(RunState.max_hp_bonus - (hp_before + RunState.RING_HP_PER_LEVEL)) > 0.01:
+		failures.append("level 2 did not grant HP")
+	if absf(RunState.attack_flat - (atk_before + RunState.RING_ATTACK_PER_LEVEL)) > 0.01:
+		failures.append("level 2 did not grant attack")
+
+	var choices: Array = RunState.roll_skill_choices(3)
+	if choices.size() != 3:
+		failures.append("skill draft offered %d choices" % choices.size())
+	for cid in choices:
+		if RunState.skill_school(str(cid)) != RunState.bearer_school():
+			failures.append("draft offered a foreign school: " + str(cid))
+		if RunState.knows_skill(str(cid)):
+			failures.append("draft offered an already-known skill: " + str(cid))
+	if not RunState.learn_skill(str(choices[0])):
+		failures.append("could not learn drafted skill")
+	if RunState.skills.size() != 2:
+		failures.append("learning did not grow the loadout")
+
+	# 3. Every further level stacks stats; forms change as the Ring is worn.
+	while RunState.ring_level < 3:
+		RunState.add_ring_xp(RunState.ring_xp_needed())
+	if RunState.form_name() != "Marked":
+		failures.append("level 3 form wrong: " + RunState.form_name())
+	if RunState.pending_boon_picks < 1:
+		failures.append("level 3 did not grant a boon draft")
+	while RunState.ring_level < 5:
+		RunState.add_ring_xp(RunState.ring_xp_needed())
+	if RunState.form_name() != "Hollowed":
+		failures.append("level 5 form wrong: " + RunState.form_name())
+	if RunState.skill_slot_count() != 3:
+		failures.append("level 5 slots wrong: %d" % RunState.skill_slot_count())
+	while RunState.ring_level < 7:
+		RunState.add_ring_xp(RunState.ring_xp_needed())
+	if RunState.form_name() != "Lich":
+		failures.append("level 7 form wrong: " + RunState.form_name())
+	if RunState.skill_slot_count() != 4:
+		failures.append("level 7 slots wrong: %d" % RunState.skill_slot_count())
+
+	# 4. Skill draft overlay learns a skill and consumes the pending pick.
+	RunState.pending_skill_picks = 1
+	var before_skills: int = RunState.skills.size()
+	var draft = load("res://scenes/SpellSelect.tscn").instantiate()
+	draft.overlay_mode = false
+	add_child(draft)
 	await tree.process_frame
-	var sf: int = spell_scene._start_floor()
-	if sf != 3:
-		failures.append("start floor wrong: %d" % sf)
-	if RoomGenerator.next_floor_index != 3:
-		failures.append("next floor index not set to 3: %d" % RoomGenerator.next_floor_index)
-	if RunState.boons_to_pick != 2:
-		failures.append("extra boon picks wrong: %d" % RunState.boons_to_pick)
-	spell_scene.queue_free()
+	if draft.cards.size() != 3:
+		failures.append("draft overlay showed %d cards" % draft.cards.size())
+	draft._pick(0)
+	await tree.process_frame
+	if RunState.skills.size() != before_skills + 1:
+		failures.append("draft pick did not learn a skill")
+	if RunState.pending_skill_picks != 0:
+		failures.append("draft pick did not consume the pending pick")
+	if is_instance_valid(draft):
+		draft.queue_free()
+	await tree.process_frame
+
+	# 5. Starting deep is honoured and still begins with one skill.
+	RunState.pending_start_floor = 3
+	var bs = load("res://scenes/BearerSelect.tscn").instantiate()
+	add_child(bs)
+	await tree.process_frame
+	if RunState.pending_start_floor != 3:
+		failures.append("pending start floor lost")
+	if RunState.skills.size() != 1:
+		failures.append("deep start did not begin with one skill")
+	bs.queue_free()
 	await tree.process_frame
 	RunState.pending_start_floor = 1
 	RunState.boons_to_pick = 0
 
-	# 3. Cycle scaling: enemies and bosses get tougher, essence scales up.
+	# 6. Cycle scaling: enemies and bosses get tougher, essence scales up.
 	SaveManager.reset_progress()
 	SaveManager.save_game()
 	var hp1: float = float(RoomGenerator.enemy_stats("Hollow Husk", 1)["hp"])
@@ -68,7 +141,7 @@ func _ready() -> void:
 		failures.append("cycle essence bonus not applied: %d (expected 125)" % SaveManager.essence)
 	SaveManager.cycle = 1
 
-	# 4. Defeating the final boss: cycle increments and the Ring falls to floor 1.
+	# 7. Defeating the final boss: cycle increments and the Ring falls to floor 1.
 	SaveManager.reset_progress()
 	SaveManager.save_game()
 	SaveManager.remember_ring_floor(3)
@@ -84,7 +157,7 @@ func _ready() -> void:
 	if SaveManager.cycle != 2 or SaveManager.ring_floor != 1:
 		failures.append("cycle/ring reset not persisted: cycle=%d ring=%d" % [SaveManager.cycle, SaveManager.ring_floor])
 
-	# 5. Banking souls at a floor's end respects the Grave Tithe essence bonus.
+	# 8. Banking souls at a floor's end respects the Grave Tithe essence bonus.
 	RunState.reset()
 	RunState.add_boon("grave_tithe")
 	if absf(RunState.essence_mult - 1.2) > 0.001:
@@ -105,7 +178,7 @@ func _ready() -> void:
 	if SaveManager.ring_floor != 2:
 		failures.append("banking did not remember ring floor 2: %d" % SaveManager.ring_floor)
 
-	# 6. Death path (last: it switches scenes on the next frame).
+	# 9. Death path (last: it switches scenes on the next frame).
 	RunState.reset()
 	SaveManager.reset_progress()
 	SaveManager.save_game()
@@ -122,7 +195,7 @@ func _ready() -> void:
 		failures.append("floor did not lock on death")
 
 	if failures.is_empty():
-		print("RING_TEST_PASS ring_floor cycle=%d scaling=ok" % SaveManager.cycle)
+		print("RING_TEST_PASS ring_floor cycle=%d leveling=ok forms=ok" % SaveManager.cycle)
 		tree.quit(0)
 	else:
 		for f in failures:

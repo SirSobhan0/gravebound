@@ -1,5 +1,8 @@
 extends Node2D
 
+# Boon stacks and caps, skill effects by branch, minion caps, room types and
+# the reward screens.
+
 func _ready() -> void:
 	var tree = get_tree()
 	var failures: Array[String] = []
@@ -17,16 +20,14 @@ func _ready() -> void:
 	if RunState.minion_cap != 2:
 		failures.append("default minion cap != 2")
 
+	# 1. Boons stack up to their limits and never past.
 	RunState.add_boon("twin_bolt")
 	RunState.add_boon("twin_bolt")
 	RunState.add_boon("bone_splinter")
-	RunState.add_boon("legion")
 	if RunState.bolt_extra != 2:
 		failures.append("twin_bolt did not add 2 extra bolts")
 	if absf(RunState.melee_mult - 1.25) > 0.001:
 		failures.append("bone_splinter melee_mult wrong")
-	if RunState.minion_cap != 3:
-		failures.append("legion did not raise minion cap")
 	if RunState.add_boon("twin_bolt"):
 		failures.append("boon exceeded its stack limit")
 	if RunState.boon_stacks("twin_bolt") != 2:
@@ -49,8 +50,9 @@ func _ready() -> void:
 	add_child(player)
 	await tree.physics_frame
 
+	# 2. Bone bolt: twin_bolt turns one shard into three.
 	player.facing = Vector2.RIGHT
-	player.cast_spell(0)
+	player.cast_skill(0)
 	await tree.physics_frame
 	var bolts: int = get_tree().get_nodes_in_group("projectile").size()
 	if bolts < 3:
@@ -59,106 +61,7 @@ func _ready() -> void:
 		p.queue_free()
 	await tree.process_frame
 
-	# scattershot
-	RunState.set_spell("bolt", "scattershot")
-	if RunState.spell_cd("bolt") != 2.2:
-		failures.append("scattershot cooldown wrong")
-	player.cast_spell(0)
-	await tree.physics_frame
-	if get_tree().get_nodes_in_group("projectile").size() != 3:
-		failures.append("scattershot did not fire 3 shards")
-	for p in get_tree().get_nodes_in_group("projectile"):
-		p.queue_free()
-	await tree.process_frame
-
-	# lance pierces two lined-up enemies
-	RunState.set_spell("bolt", "lance")
-	var e1 = load("res://scenes/Enemy.tscn").instantiate()
-	e1.position = Vector2(230, 300)
-	add_child(e1)
-	e1.setup(100.0, 5.0, 0.0, Color(1, 1, 1), "Hollow Husk")
-	var e2 = load("res://scenes/Enemy.tscn").instantiate()
-	e2.position = Vector2(310, 300)
-	add_child(e2)
-	e2.setup(100.0, 5.0, 0.0, Color(1, 1, 1), "Hollow Husk")
-	await tree.physics_frame
-	player.facing = Vector2.RIGHT
-	player.cast_spell(0)
-	for i in range(30):
-		await tree.physics_frame
-	if e1.health >= 100.0:
-		failures.append("lance did not hit first enemy")
-	if e2.health >= 100.0:
-		failures.append("lance did not pierce to second enemy")
-	for p in get_tree().get_nodes_in_group("projectile"):
-		p.queue_free()
-	e1.queue_free()
-	e2.queue_free()
-	await tree.process_frame
-
-	# blood nova heals a fraction of damage dealt
-	RunState.set_spell("drain", "blood_nova")
-	var near = load("res://scenes/Enemy.tscn").instantiate()
-	near.position = Vector2(160, 300)
-	add_child(near)
-	near.setup(500.0, 1.0, 0.0, Color(1, 1, 1), "Hollow Husk")
-	await tree.physics_frame
-	player.health = 50.0
-	player.cast_spell(1)
-	if player.health <= 50.0:
-		failures.append("blood nova did not heal")
-	if near.health >= 500.0:
-		failures.append("blood nova did not damage")
-	near.queue_free()
-	await tree.process_frame
-
-	# summon variants
-	var kinds: Array = RoomGenerator.minion_types()
-	if not kinds.has("Bone Archer"):
-		failures.append("Bone Archer minion kind missing")
-	RunState.set_spell("summon", "bone_host")
-	if RunState.spell_cd("summon") != 14.0:
-		failures.append("bone host cooldown wrong")
-	player.cast_spell(2)
-	await tree.process_frame
-	var minions: int = get_tree().get_nodes_in_group("minion").size()
-	if minions != 2:
-		failures.append("bone host raised %d minions" % minions)
-	for m in get_tree().get_nodes_in_group("minion"):
-		m.queue_free()
-	await tree.process_frame
-	RunState.set_spell("summon", "bone_archer")
-	player.cast_spell(2)
-	await tree.process_frame
-	var archers = get_tree().get_nodes_in_group("minion")
-	if archers.size() != 1:
-		failures.append("bone archer did not raise one minion")
-	elif str(archers[0].kind) != "Bone Archer":
-		failures.append("bone archer raised wrong kind: " + str(archers[0].kind))
-	for m in get_tree().get_nodes_in_group("minion"):
-		m.queue_free()
-	await tree.process_frame
-	RunState.set_spell("summon", "raise_skeleton")
-
-	# minion cap enforced (cap 3 from legion)
-	for i in range(8):
-		player.cast_spell(2)
-	await tree.process_frame
-	minions = get_tree().get_nodes_in_group("minion").size()
-	if minions != 3:
-		failures.append("minion cap not enforced: %d" % minions)
-
-	# sacrifice consumes a minion and heals
-	player.health = maxf(10.0, player.max_health_value() - 60.0)
-	var hp_before: float = player.health
-	player.sacrifice_minion()
-	await tree.process_frame
-	if player.health <= hp_before:
-		failures.append("sacrifice did not heal")
-	if get_tree().get_nodes_in_group("minion").size() >= minions:
-		failures.append("sacrifice did not consume a minion")
-
-	# melee mult: 20 * 1.25 = 25
+	# 3. Melee mult from Bone Splinter: 20 * 1.25 = 25.
 	var enemy = load("res://scenes/Enemy.tscn").instantiate()
 	enemy.position = player.position + Vector2(34, 0)
 	add_child(enemy)
@@ -171,13 +74,121 @@ func _ready() -> void:
 	if absf(dealt - 25.0) > 1.0:
 		failures.append("melee mult wrong: %.1f (expected 25)" % dealt)
 	enemy.queue_free()
-	for e in get_tree().get_nodes_in_group("enemy"):
-		e.queue_free()
+	await tree.process_frame
+
+	# 4. Scattershot: three shards, its own cooldown.
+	RunState.set_bearer("lich")
+	RunState.reset()
+	SaveManager.crit_chance = -10.0
+	if not RunState.learn_skill("scattershot"):
+		failures.append("learn_skill scattershot failed")
+	player.facing = Vector2.RIGHT
+	var slot: int = RunState.skills.find("scattershot")
+	if slot < 0:
+		failures.append("scattershot not in loadout")
+	else:
+		player.cast_skill(slot)
+		await tree.physics_frame
+		if get_tree().get_nodes_in_group("projectile").size() != 3:
+			failures.append("scattershot did not fire 3 shards")
+	for p in get_tree().get_nodes_in_group("projectile"):
+		p.queue_free()
+	await tree.process_frame
+
+	# 5. Bone lance pierces two lined-up enemies.
+	if not RunState.learn_skill("bone_lance"):
+		failures.append("learn_skill bone_lance failed")
+	var e1 = load("res://scenes/Enemy.tscn").instantiate()
+	e1.position = Vector2(230, 300)
+	add_child(e1)
+	e1.setup(100.0, 5.0, 0.0, Color(1, 1, 1), "Hollow Husk")
+	var e2 = load("res://scenes/Enemy.tscn").instantiate()
+	e2.position = Vector2(310, 300)
+	add_child(e2)
+	e2.setup(100.0, 5.0, 0.0, Color(1, 1, 1), "Hollow Husk")
+	await tree.physics_frame
+	player.facing = Vector2.RIGHT
+	slot = RunState.skills.find("bone_lance")
+	if slot < 0:
+		failures.append("bone_lance not in loadout")
+	else:
+		player.cast_skill(slot)
+		for i in range(30):
+			await tree.physics_frame
+		if e1.health >= 100.0:
+			failures.append("lance did not hit first enemy")
+		if e2.health >= 100.0:
+			failures.append("lance did not pierce to second enemy")
+	for p in get_tree().get_nodes_in_group("projectile"):
+		p.queue_free()
+	e1.queue_free()
+	e2.queue_free()
+	await tree.process_frame
+
+	# 6. Blood nova heals a share of the damage it deals.
+	RunState.set_bearer("wretch")
+	RunState.reset()
+	SaveManager.crit_chance = -10.0
+	if not RunState.learn_skill("blood_nova"):
+		failures.append("learn_skill blood_nova failed")
+	var near = load("res://scenes/Enemy.tscn").instantiate()
+	near.position = Vector2(160, 300)
+	add_child(near)
+	near.setup(500.0, 1.0, 0.0, Color(1, 1, 1), "Hollow Husk")
+	await tree.physics_frame
+	player.health = 50.0
+	slot = RunState.skills.find("blood_nova")
+	if slot < 0:
+		failures.append("blood_nova not in loadout")
+	else:
+		player.cast_skill(slot)
+		if player.health <= 50.0:
+			failures.append("blood nova did not heal")
+		if near.health >= 500.0:
+			failures.append("blood nova did not damage")
+	near.queue_free()
+	await tree.process_frame
+
+	# 7. Summons: bone host raises two, the cap holds, sacrifice trades one for health.
+	RunState.set_bearer("lich")
+	RunState.reset()
+	SaveManager.crit_chance = -10.0
+	for sk in ["raise_skeleton", "bone_host", "bone_colossus"]:
+		if not RunState.learn_skill(sk):
+			failures.append("learn_skill failed: " + sk)
+	slot = RunState.skills.find("bone_host")
+	player.cast_skill(slot)
+	await tree.process_frame
+	var minions: int = get_tree().get_nodes_in_group("minion").size()
+	if minions != 2:
+		failures.append("bone host raised %d minions" % minions)
+	player.cast_skill(slot)
+	await tree.process_frame
+	if get_tree().get_nodes_in_group("minion").size() != 2:
+		failures.append("minion cap not enforced: %d" % get_tree().get_nodes_in_group("minion").size())
+	player.health = maxf(10.0, player.max_health_value() - 60.0)
+	var hp_before: float = player.health
+	player.sacrifice_minion()
+	await tree.process_frame
+	if player.health <= hp_before:
+		failures.append("sacrifice did not heal")
+	if get_tree().get_nodes_in_group("minion").size() != 1:
+		failures.append("sacrifice did not consume a minion")
+	slot = RunState.skills.find("bone_colossus")
+	player.cast_skill(slot)
+	await tree.process_frame
+	var kinds: Array = []
+	for m in get_tree().get_nodes_in_group("minion"):
+		kinds.append(str(m.kind))
+		if str(m.kind) == "Bone Colossus" and absf(m.max_health - 130.0) > 0.1:
+			failures.append("colossus hp wrong: %.1f" % m.max_health)
+	if not kinds.has("Bone Colossus"):
+		failures.append("bone colossus not raised: " + str(kinds))
 	for m in get_tree().get_nodes_in_group("minion"):
 		m.queue_free()
 	await tree.process_frame
 
-	# room types across seeds
+	# 8. Room types across seeds.
 	var types := {}
 	for f in [1, 2, 3]:
 		for s in range(12000, 12040):
@@ -188,7 +199,7 @@ func _ready() -> void:
 		if not types.has(needed):
 			failures.append("room type never generated: " + needed)
 
-	# elite stats
+	# 9. Elite stats.
 	var elite = load("res://scenes/Enemy.tscn").instantiate()
 	add_child(elite)
 	elite.setup(100.0, 10.0, 100.0, Color(1, 1, 1), "Hollow Husk", true)
@@ -200,7 +211,7 @@ func _ready() -> void:
 		failures.append("elite scale not applied")
 	elite.queue_free()
 
-	# shrine: door waits for interaction; heal works; traps exist in treasure rooms
+	# 10. Shrine waits for interaction; treasure has traps and a chest.
 	RunState.reset()
 	var room = load("res://scenes/Room.tscn").instantiate()
 	add_child(room)
@@ -220,6 +231,7 @@ func _ready() -> void:
 	await tree.process_frame
 	if not room.door_open:
 		failures.append("shrine door did not open after interaction")
+	heal_target.queue_free()
 	room.queue_free()
 	await tree.process_frame
 
@@ -234,24 +246,28 @@ func _ready() -> void:
 	troom.queue_free()
 	await tree.process_frame
 
+	# 11. Reward screens build with real choices.
 	var boon_scene = load("res://scenes/BoonSelect.tscn").instantiate()
 	add_child(boon_scene)
 	await tree.process_frame
-	if boon_scene.get_child_count() < 5:
-		failures.append("BoonSelect scene incomplete (%d children)" % boon_scene.get_child_count())
+	if boon_scene.choices.size() != 3:
+		failures.append("BoonSelect offered %d boons" % boon_scene.choices.size())
 	boon_scene.queue_free()
 	await tree.process_frame
 
-	var spell_scene = load("res://scenes/SpellSelect.tscn").instantiate()
-	add_child(spell_scene)
+	var draft = load("res://scenes/SpellSelect.tscn").instantiate()
+	draft.overlay_mode = false
+	add_child(draft)
 	await tree.process_frame
-	if spell_scene.option_buttons.size() != 3:
-		failures.append("SpellSelect missing spell columns")
-	else:
-		for slot in spell_scene.option_buttons.keys():
-			if spell_scene.option_buttons[slot].size() != 4:
-				failures.append("SpellSelect column %s has %d options" % [slot, spell_scene.option_buttons[slot].size()])
-	spell_scene.queue_free()
+	if draft.cards.size() != 3:
+		failures.append("SpellSelect offered %d skills" % draft.cards.size())
+	for sid in draft.choices:
+		if RunState.skill_school(str(sid)) != RunState.bearer_school():
+			failures.append("SpellSelect offered a foreign branch: " + str(sid))
+	draft.queue_free()
+	await tree.process_frame
+
+	player.queue_free()
 	await tree.process_frame
 
 	if failures.is_empty():

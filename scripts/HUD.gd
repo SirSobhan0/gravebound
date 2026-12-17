@@ -7,6 +7,9 @@ var health_bg: ColorRect = null
 var health_fill: ColorRect = null
 var souls_label: Label = null
 var floor_label: Label = null
+var ring_label: Label = null
+var ring_bg: ColorRect = null
+var ring_fill: ColorRect = null
 var boons_label: Label = null
 var boss_bg: ColorRect = null
 var boss_fill: ColorRect = null
@@ -19,6 +22,9 @@ var minimap_bg: ColorRect = null
 var pause_button: Button = null
 var ability_overlays: Array = []
 var ability_labels: Array = []
+var ability_icons: Array = []
+var ability_keys: Array[String] = ["Q", "E", "R", "T", "SP"]
+var shown_skills: int = 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -44,7 +50,7 @@ func _build() -> void:
 	var cluster_bg := ColorRect.new()
 	cluster_bg.color = Color(0.05, 0.04, 0.09, 0.72)
 	cluster_bg.position = Vector2(10, 10)
-	cluster_bg.size = Vector2(350, 128)
+	cluster_bg.size = Vector2(350, 152)
 	cluster_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cluster_bg)
 	var heart := TextureRect.new()
@@ -80,22 +86,38 @@ func _build() -> void:
 	health_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(health_fill)
 	floor_label = Label.new()
-	floor_label.position = Vector2(20, 64)
+	floor_label.position = Vector2(20, 62)
 	floor_label.size = Vector2(330, 22)
-	floor_label.add_theme_font_size_override("font_size", 14)
+	floor_label.add_theme_font_size_override("font_size", 13)
 	floor_label.add_theme_color_override("font_color", Color(0.78, 0.74, 0.95))
 	add_child(floor_label)
+	ring_label = Label.new()
+	ring_label.position = Vector2(20, 84)
+	ring_label.size = Vector2(330, 20)
+	ring_label.add_theme_font_size_override("font_size", 13)
+	ring_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.55))
+	add_child(ring_label)
+	ring_bg = ColorRect.new()
+	ring_bg.color = Color(0.12, 0.1, 0.08, 0.95)
+	ring_bg.position = Vector2(20, 106)
+	ring_bg.size = Vector2(320, 8)
+	ring_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ring_bg)
+	ring_fill = ColorRect.new()
+	ring_fill.color = Color(0.85, 0.65, 0.3, 1.0)
+	ring_fill.position = Vector2(22, 107)
+	ring_fill.size = Vector2(316, 6)
+	ring_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ring_fill)
 	boons_label = Label.new()
-	boons_label.position = Vector2(20, 86)
-	boons_label.size = Vector2(330, 22)
-	boons_label.add_theme_font_size_override("font_size", 14)
+	boons_label.position = Vector2(20, 118)
+	boons_label.size = Vector2(330, 20)
+	boons_label.add_theme_font_size_override("font_size", 12)
 	boons_label.add_theme_color_override("font_color", Color(0.88, 0.82, 0.62))
 	add_child(boons_label)
 
-	# ability slots (bottom-left)
-	var ability_keys: Array[String] = ["Q", "E", "R", "SP"]
-	var slot_icons: Array[String] = [RunState.spell_icon("bolt"), RunState.spell_icon("drain"), RunState.spell_icon("summon"), "res://assets/icon_dash.png"]
-	for i in range(4):
+	# ability slots (bottom-left): up to four skills plus blink
+	for i in range(5):
 		var pos := Vector2(22.0 + float(i) * 54.0, 642.0)
 		var slot_bg := ColorRect.new()
 		slot_bg.color = Color(0.07, 0.05, 0.12, 0.85)
@@ -104,16 +126,13 @@ func _build() -> void:
 		slot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(slot_bg)
 		var icon := TextureRect.new()
-		var icon_tex = null
-		if ResourceLoader.exists(slot_icons[i]):
-			icon_tex = load(slot_icons[i])
-		icon.texture = icon_tex
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.position = pos + Vector2(3, 3)
 		icon.size = Vector2(40, 40)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(icon)
+		ability_icons.append(icon)
 		var overlay := ColorRect.new()
 		overlay.color = Color(0, 0, 0, 0)
 		overlay.position = pos
@@ -211,10 +230,11 @@ func _build() -> void:
 	hint.position = Vector2(250, 700)
 	hint.size = Vector2(1010, 18)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R / X Y RB spells  ·  SPACE/B blink  ·  F/LB sacrifice  ·  ESC/Start pause"
+	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T skills  ·  SPACE/B blink  ·  F/BACK sacrifice  ·  ESC/Start pause"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.62, 0.58, 0.8, 0.9))
 	add_child(hint)
+	refresh_skills()
 
 func _on_pause_pressed() -> void:
 	Sfx.play("ui", 1.0, -4.0)
@@ -224,6 +244,25 @@ func show_flash(text: String) -> void:
 	flash_label.text = text
 	flash_timer = 1.6
 	flash_label.modulate.a = 1.0
+
+func show_floor_banner(floor_number: int) -> void:
+	show_flash("Floor %d  ·  The Ring stirs" % floor_number)
+
+func refresh_skills() -> void:
+	var icons: Array[String] = []
+	for id in RunState.skills:
+		icons.append(RunState.skill_icon(str(id)))
+	icons.append("res://assets/icon_dash.png")
+	shown_skills = RunState.skills.size()
+	for i in range(ability_icons.size()):
+		var icon: TextureRect = ability_icons[i]
+		var available: bool = i < RunState.skills.size() or i == 4
+		if available and i < icons.size() and ResourceLoader.exists(icons[i]):
+			icon.texture = load(icons[i])
+			icon.modulate = Color(1, 1, 1, 1)
+		else:
+			icon.texture = null
+			icon.modulate = Color(0.4, 0.4, 0.5, 0.5)
 
 func update_minimap(data: Dictionary, visited_map: Dictionary, current: int) -> void:
 	if minimap == null:
@@ -266,17 +305,26 @@ func _process(delta: float) -> void:
 	if SaveManager.cycle > 1:
 		ftxt += "  ·  Cycle %d" % SaveManager.cycle
 	floor_label.text = ftxt
-	boons_label.text = "Boons: %d  ·  %s" % [RunState.boons.size(), RunState.bearer_name()]
+	if RunState.ring_level >= RunState.RING_MAX_LEVEL:
+		ring_label.text = "Ring Lv %d (max)  ·  %s" % [RunState.ring_level, RunState.form_name()]
+	else:
+		ring_label.text = "Ring Lv %d  ·  %d/%d XP  ·  %s" % [RunState.ring_level, RunState.ring_xp, RunState.ring_xp_needed(), RunState.form_name()]
+	ring_fill.size.x = 316.0 * RunState.ring_progress()
+	boons_label.text = "Boons %d  ·  %s  ·  %s" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name()]
+	if shown_skills != RunState.skills.size():
+		refresh_skills()
 	hurt_overlay.color = Color(0.8, 0.1, 0.15, 0.16 * hp_ratio if hp_ratio < 0.35 else 0.0)
 	var players = get_tree().get_nodes_in_group("player")
 	if not players.is_empty():
 		var player = players[0]
-		var slots: Array = ["bolt", "drain", "summon"]
-		for i in range(3):
-			var t: float = float(player.spell_timers[i])
-			var base: float = maxf(0.1, RunState.spell_cd(slots[i]) * RunState.spell_cd_mult)
-			_set_cd_display(i, t, base)
-		_set_cd_display(3, float(player.dash_cooldown_timer), maxf(0.1, float(player.dash_cd) * RunState.dash_cd_mult))
+		for i in range(4):
+			if i < RunState.skills.size():
+				var t: float = float(player.spell_timers[i])
+				var base: float = maxf(0.1, RunState.skill_cd(str(RunState.skills[i])) * RunState.spell_cd_mult)
+				_set_cd_display(i, t, base)
+			else:
+				_set_cd_display(i, 0.0, 1.0)
+		_set_cd_display(4, float(player.dash_cooldown_timer), maxf(0.1, float(player.dash_cd) * RunState.dash_cd_mult))
 	if UIManager.boss_max > 0.0 and UIManager.boss_name != "":
 		var r: float = clampf(UIManager.boss_health / UIManager.boss_max, 0.0, 1.0)
 		boss_bg.visible = true

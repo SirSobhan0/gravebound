@@ -40,6 +40,8 @@ func _ready() -> void:
 			if e.get_parent() == room:
 				e.take_damage(999999.0, "player")
 				killed += 1
+		RunState.pending_skill_picks = 0
+		RunState.pending_boon_picks = 0
 		if killed < 1:
 			failures.append("no boss enemy in boss room")
 		await tree.process_frame

@@ -237,6 +237,7 @@ func _die(host: Node) -> void:
 	var value: int = int(round(float(soul_value) * RunState.souls_mult * SaveManager.soul_gain_bonus))
 	Combat.add_souls(value)
 	UIManager.add_souls(value)
+	RunState.add_ring_xp(RunState.RING_XP_PER_KILL * (2 if elite else 1))
 	if host:
 		Fx.burst(host, global_position, Color(0.6, 0.9, 1.0), 10, 140.0)
 		Fx.soul_popup(host, global_position, value)

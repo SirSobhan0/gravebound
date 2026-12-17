@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.2.0 — "The Ring Wears Mortals" (2026-12-17)
+
+### Random mortals & the Ring's wear
+- **The bearer is random.** Hub "Start Run" draws a class at random from **9 bearers** — Lich, Knight,
+  Pyromancer, Rogue, Ranger, Cleric, Barbarian, Wretch and Duelist. The old 4-card picker is now a single
+  reveal card ("The Ring Chooses") showing the mortal, their school and their starting skill.
+- **Hub subtitle removed** ("A lich breaks out of the underworld").
+- **Mortals start human and become liches.** A new `human.png` sprite is used until Ring level 7; levels 3,
+  5 and 7 change the form palette/aura and at 7 the bearer takes the lich sprite (forms: Mortal → Marked →
+  Hollowed → Lich). The HUD shows the current form.
+- **Mortals start with one skill**, not four.
+
+### Ring leveling, skill branches & boons
+- **Ring leveling implemented end-to-end.** Kills grant 10 Ring XP (20 for elites). Each of the 10 levels
+  grants +4 max HP, +1 attack and +2% skill power.
+- **Skill slots unlock with the Ring:** slot 2 at level 2, slot 3 at level 4, slot 4 at level 6. A slot
+  unlock queues a skill draft overlay (`SpellSelect`) offering three skills from the bearer's own school.
+- **7 schools / 39 skills**, branched from the random starting skill: Bone (9 incl. 4 summons), Blood (5),
+  Iron (5), Ember (5), Shadow (5), Hunt (5), Holy (5). New skill effects are data-driven (bolt / nova / rend /
+  summon) in `RunState.SKILLS` and cast by `Player.cast_skill`.
+- **Boon drafts at Ring levels 3, 5 and 8** (`BoonSelect` overlay in the dungeon) in addition to the
+  between-floor draft. Two new boons: Grave Attunement (+25% Ring XP) and Second Wind (heal on level-up);
+  21 boons total.
+- Fourth skill bound to `T` (keyboard) and `Back` (gamepad); HUD shows up to 4 skill slots + blink, a Ring
+  level/XP bar and the form name.
+
+### Summons & parties fixed
+- **Summons now follow the player** when no enemy is in the room, **only target enemies in the active room**
+  (`is_visible_in_tree`), and **reposition with the player on room transitions** instead of being left behind.
+- **Starting parties:** runs beginning on Floor 2 bring one companion, Floor 3 brings two, drawn from Sera
+  the Ash (Knight), Vell the Quick (Rogue), Brother Otho (Cleric), Mira Cinder (Pyromancer). They spawn with
+  the player, follow, fight with name labels, and are recorded dead in `RunState.party` when they fall.
+- `Minion.gd` gained `configure_party`, follow-leader movement, name labels and a leader reference.
+
+### Tests & docs
+- Rewrote `BearerTest`, `RingTest`, `ComplexityTest`, `VariantsTest` for the new systems; added party and
+  Ring leveling checks; `InventoryTest` reports 9 bearers / 7 schools / 39 skills / 21 boons.
+- All 12 test scenes pass; web build re-exported; README/CHANGELOG updated.
+
 ## v1.1.0 — "The Ring Remembers" (2026-12-17)
 
 ### Upgrade limits & roguelike progression

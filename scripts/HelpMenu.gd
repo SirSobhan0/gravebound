@@ -41,16 +41,16 @@ func _build() -> void:
 	panel.add_child(title)
 
 	_section(panel, "CONTROLS", Vector2(28, 60), Color(0.95, 0.82, 0.55))
-	_label(panel, "Move — WASD / Left stick\nMelee — J / A\nBlink teleport — Space / B\nSpell 1 (Bolt) — Q / X\nSpell 2 (Drain) — E / Y\nSpell 3 (Summon) — R / RB\nSacrifice minion — F / LB\nPause — Esc / Start\nDraft a card — 1 2 3 / D-pad + A\nReroll draft — R  (15 souls)\nMute sound — M", Vector2(28, 86), Vector2(380, 250), 15)
+	_label(panel, "Move — WASD / Left stick\nMelee — J / A\nBlink teleport — Space / B\nSkill 1 — Q / X\nSkill 2 — E / Y\nSkill 3 — R / RB\nSkill 4 — T / Back\nSacrifice minion — F / LB\nPause — Esc / Start\nDraft a card — 1 2 3 / D-pad + A\nReroll draft — R  (15 souls)\nMute sound — M", Vector2(28, 86), Vector2(380, 250), 15)
 
 	_section(panel, "BEARERS", Vector2(28, 350), Color(0.95, 0.82, 0.55))
-	_label(panel, "The Lich — balanced in all things.\nThe Knight — +30 HP, +4 attack, takes 15% less damage, slower.\nThe Pyromancer — +30% spell damage, -2 attack, frail.\nThe Rogue — fast, crits, stronger blink.", Vector2(28, 376), Vector2(380, 120), 14)
+	_label(panel, "The Ring is found at random — knight, pyromancer, rogue, ranger, cleric, barbarian, wretch, duelist or lich. Each starts as an ordinary mortal with a single skill.", Vector2(28, 376), Vector2(380, 120), 14)
 
 	_section(panel, "THE DUNGEON", Vector2(432, 60), Color(0.95, 0.82, 0.55))
 	_label(panel, "• Clear every enemy to open a room's doors. Shrine and chest rooms need you to use them first.\n• Shrine heals 35%. Chest gives 40 souls and 10 HP. Spikes hurt.\n• The boss waits in the furthest room; its doors lock until it falls.\n• Elite rooms hold one gold, empowered enemy worth 40 souls.", Vector2(432, 86), Vector2(398, 190), 14)
 
 	_section(panel, "THE RING & BOONS", Vector2(432, 290), Color(0.95, 0.82, 0.55))
-	_label(panel, "• Die and the Ring stays on this floor. Your next run may begin there and drafts extra boons — or start from Floor 1 instead.\n• Beat the final boss: the Ring falls back to Floor 1 and the next cycle begins — enemies and bosses +25% stronger, essence +25% per cycle.\n• Boons are drafted between floors and stack to their limits: common 3, rare 2, epic 1.\n• Meta-upgrades: 8 tracks, 5 levels each, bought with banked essence at the Hub.", Vector2(432, 316), Vector2(398, 230), 14)
+	_label(panel, "• Die and the Ring stays on this floor. Your next run may begin there and drafts extra boons — or start from Floor 1 instead.\n• Kills feed the Ring. Ring levels grant HP, attack and skill power, and open a new skill slot at levels 2, 4 and 6.\n• At levels 3, 5 and 8 the Ring grants a boon draft.\n• At levels 3, 5 and 7 the bearer's body changes: mortal → marked → hollowed → lich.\n• Boons stack to their limits: common 3, rare 2, epic 1.\n• Beat the final boss: the Ring falls to Floor 1 and the next cycle begins — enemies +25%, essence +25%.", Vector2(432, 316), Vector2(398, 250), 14)
 
 	close_btn = Button.new()
 	close_btn.text = "Close"

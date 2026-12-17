@@ -53,14 +53,6 @@ func _build() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 3)
 	title.add_theme_constant_override("shadow_offset_y", 4)
 	add_child(title)
-	var sub := Label.new()
-	sub.text = "A lich breaks out of the underworld."
-	sub.position = Vector2(340, 258)
-	sub.size = Vector2(600, 32)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 20)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.68, 0.92))
-	add_child(sub)
 	var pill := ColorRect.new()
 	pill.color = Color(0.08, 0.05, 0.14, 0.9)
 	pill.position = Vector2(520, 300)
@@ -129,7 +121,7 @@ func _build() -> void:
 	quit_btn.pressed.connect(_on_quit_pressed)
 	add_child(quit_btn)
 	var note := Label.new()
-	note.text = "WASD / Stick move  ·  J/A attack  ·  Q E R spells  ·  SPACE/B blink  ·  F sacrifice  ·  ESC/Start pause"
+	note.text = "WASD / Stick move  ·  J/A attack  ·  Q E R T skills  ·  SPACE/B blink  ·  F/LB sacrifice  ·  ESC/Start pause"
 	note.position = Vector2(190, 628)
 	note.size = Vector2(900, 30)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

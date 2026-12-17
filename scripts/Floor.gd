@@ -14,6 +14,7 @@ var visited: Dictionary = {}
 var current_index: int = 0
 var player = null
 var changing: bool = false
+var overlay = null
 
 func _ready() -> void:
 	floor_index = RoomGenerator.next_floor_index
@@ -28,6 +29,7 @@ func _ready() -> void:
 	player = load("res://scenes/Player.tscn").instantiate()
 	add_child(player)
 	player.died.connect(_on_player_died)
+	_spawn_party()
 	current_index = int(floor_data.get("start", 0))
 	_enter_room(current_index, "", true)
 	if hud:
@@ -40,6 +42,14 @@ func _ready() -> void:
 		pause_menu.abandon_requested.connect(_on_pause_abandon)
 	get_viewport().size_changed.connect(_fit_camera)
 	_fit_camera()
+
+func _spawn_party() -> void:
+	for member in RunState.alive_party():
+		var ally = load("res://scenes/Minion.tscn").instantiate()
+		ally.configure_party(member)
+		ally.position = player.position + Vector2(randf_range(-50.0, 50.0), randf_range(30.0, 62.0))
+		ally.follow_target = player
+		add_child(ally)
 
 func _room_data(index: int) -> Dictionary:
 	var rooms: Array = floor_data.get("rooms", [])
@@ -72,7 +82,17 @@ func _enter_room(index: int, move_dir: String, first: bool = false) -> void:
 		if player.camera:
 			player.camera.reset_smoothing()
 	_fit_camera()
+	_gather_followers()
 	_update_hud()
+	if hud and hud.has_method("show_floor_banner"):
+		hud.show_floor_banner(floor_index)
+
+func _gather_followers() -> void:
+	# Companions and the risen dead walk in with you.
+	for m in get_tree().get_nodes_in_group("minion"):
+		if m == null or not is_instance_valid(m):
+			continue
+		m.global_position = player.global_position + Vector2(randf_range(-44.0, 44.0), randf_range(24.0, 56.0))
 
 func _move_vector(move_dir: String) -> Vector2:
 	if move_dir == "e":
@@ -113,6 +133,52 @@ func _fit_camera() -> void:
 	player.camera.limit_top = 0
 	player.camera.limit_right = int(ROOM_W)
 	player.camera.limit_bottom = int(ROOM_H)
+
+func _process(_delta: float) -> void:
+	_maybe_offer_rewards()
+
+func _maybe_offer_rewards() -> void:
+	if changing or overlay != null or get_tree().paused:
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	if RunState.pending_skill_picks > 0:
+		_open_skill_draft()
+	elif RunState.pending_boon_picks > 0:
+		_open_boon_draft()
+
+func _open_skill_draft() -> void:
+	var choices: Array = RunState.roll_skill_choices(3)
+	if choices.is_empty():
+		RunState.pending_skill_picks = 0
+		return
+	get_tree().paused = true
+	overlay = load("res://scenes/SpellSelect.tscn").instantiate()
+	overlay.overlay_mode = true
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	$UILayer.add_child(overlay)
+	if overlay.has_signal("done"):
+		overlay.done.connect(_on_overlay_done)
+
+func _open_boon_draft() -> void:
+	if RunState.available_ids().is_empty():
+		RunState.pending_boon_picks = 0
+		return
+	get_tree().paused = true
+	overlay = load("res://scenes/BoonSelect.tscn").instantiate()
+	overlay.overlay_mode = true
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	$UILayer.add_child(overlay)
+	if overlay.has_signal("done"):
+		overlay.done.connect(_on_overlay_done)
+
+func _on_overlay_done() -> void:
+	get_tree().paused = false
+	if overlay != null and is_instance_valid(overlay):
+		overlay.queue_free()
+	overlay = null
+	if hud and hud.has_method("refresh_skills"):
+		hud.refresh_skills()
 
 func _on_room_exit(dir_name: String, room) -> void:
 	if changing:

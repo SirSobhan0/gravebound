@@ -38,8 +38,7 @@ func _ready() -> void:
 	hub.queue_free()
 	await _frames(2)
 
-	# 2. Bearer select
-	RunState.set_bearer("lich")
+	# 2. Bearer reveal (random mortal chosen by the Ring)
 	RunState.reset()
 	var bearer = load("res://scenes/BearerSelect.tscn").instantiate()
 	add_child(bearer)
@@ -49,8 +48,13 @@ func _ready() -> void:
 	bearer.queue_free()
 	await _frames(2)
 
-	# 3. Spell select
+	# 3. Skill draft (ring level up)
+	RunState.set_bearer("lich")
+	RunState.reset()
+	RunState.learn_skill("scattershot")
+	RunState.pending_skill_picks = 1
 	var spells = load("res://scenes/SpellSelect.tscn").instantiate()
+	spells.overlay_mode = false
 	add_child(spells)
 	await _frames(6)
 	await _capture("spell_select.png")
@@ -72,13 +76,14 @@ func _ready() -> void:
 	await _frames(2)
 
 	# 5. Gameplay: start room, combat room, pause menu
-	RunState.reset()
 	RunState.set_bearer("knight")
+	RunState.reset()
 	RunState.add_boon("twin_bolt")
 	RunState.add_boon("bone_splinter")
-	RunState.set_spell("bolt", "scattershot")
-	RunState.set_spell("drain", "blood_nova")
-	RunState.set_spell("summon", "bone_host")
+	RunState.learn_skill("bone_lance")
+	RunState.learn_skill("shade_burst")
+	RunState.learn_skill("bone_host")
+	RunState.build_party(2)
 	Combat.run_souls = 25
 	Combat.run_kills = 3
 	RoomGenerator.next_floor_index = 2

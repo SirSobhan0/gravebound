@@ -86,6 +86,9 @@ func _ready() -> void:
 		for child in room.get_children():
 			if child.is_in_group("enemy") and is_instance_valid(child):
 				child.take_damage(999999.0, "player")
+		# consume any ring-level drafts so the reward overlay does not pause the test
+		RunState.pending_skill_picks = 0
+		RunState.pending_boon_picks = 0
 		await tree.process_frame
 		await tree.process_frame
 		if room.interaction_needed and not room.interaction_done:

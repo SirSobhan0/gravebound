@@ -5,7 +5,7 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	SaveManager.begin_test_save()
 
-	for action in ["attack", "dash", "spell_a", "spell_b", "spell_c", "sacrifice", "pause", "move_left", "move_right", "move_up", "move_down"]:
+	for action in ["attack", "dash", "spell_a", "spell_b", "spell_c", "spell_d", "sacrifice", "pause", "move_left", "move_right", "move_up", "move_down"]:
 		var has_joy := false
 		for e in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:

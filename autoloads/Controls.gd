@@ -4,7 +4,7 @@ extends Node
 # even though project.godot only lists keyboard keys.
 
 func _ready() -> void:
-	for action in ["pause", "move_left", "move_right", "move_up", "move_down", "attack", "dash", "spell_a", "spell_b", "spell_c", "sacrifice"]:
+	for action in ["pause", "move_left", "move_right", "move_up", "move_down", "attack", "dash", "spell_a", "spell_b", "spell_c", "spell_d", "sacrifice"]:
 		_ensure(action)
 	_add_key_event("pause", KEY_ESCAPE)
 	_add_key_event("move_left", KEY_A)
@@ -16,6 +16,7 @@ func _ready() -> void:
 	_add_key_event("spell_a", KEY_Q)
 	_add_key_event("spell_b", KEY_E)
 	_add_key_event("spell_c", KEY_R)
+	_add_key_event("spell_d", KEY_T)
 	_add_key_event("sacrifice", KEY_F)
 
 	_add_joy_button("attack", JOY_BUTTON_A)
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_add_joy_button("spell_a", JOY_BUTTON_X)
 	_add_joy_button("spell_b", JOY_BUTTON_Y)
 	_add_joy_button("spell_c", JOY_BUTTON_RIGHT_SHOULDER)
+	_add_joy_button("spell_d", JOY_BUTTON_BACK)
 	_add_joy_button("sacrifice", JOY_BUTTON_LEFT_SHOULDER)
 	_add_joy_button("pause", JOY_BUTTON_START)
 

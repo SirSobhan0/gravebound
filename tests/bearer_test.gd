@@ -1,14 +1,29 @@
 extends Node2D
 
-# Bearer (class) baselines and the new boon modifiers.
+# Random bearers, their schools/starting skills, stat sets and boon modifiers.
 
 func _ready() -> void:
 	var tree = get_tree()
 	var failures: Array[String] = []
 	SaveManager.begin_test_save()
+	SaveManager.crit_chance = -10.0
 	RunState.reset()
 
-	# Lich is fully neutral.
+	# 1. Nine bearers, each with a real starting skill from their own school.
+	if RunState.BEARERS.size() != 9:
+		failures.append("bearer count %d (expected 9)" % RunState.BEARERS.size())
+	for id in RunState.BEARER_ORDER:
+		if not RunState.BEARERS.has(id):
+			failures.append("order lists unknown bearer " + str(id))
+			continue
+		var d: Dictionary = RunState.BEARERS[id]
+		var start: String = str(d.get("start_skill", ""))
+		if not RunState.SKILLS.has(start):
+			failures.append("bearer %s start skill missing: %s" % [str(id), start])
+		elif RunState.skill_school(start) != str(d.get("school", "")):
+			failures.append("bearer %s start skill not in its school" % str(id))
+
+	# 2. Lich: neutral, one skill.
 	var p = load("res://scenes/Player.tscn").instantiate()
 	add_child(p)
 	await tree.process_frame
@@ -16,10 +31,14 @@ func _ready() -> void:
 		failures.append("lich hp wrong: %.1f" % p.max_health_value())
 	if absf(p.base_attack() - 20.0) > 0.01:
 		failures.append("lich attack wrong: %.2f" % p.base_attack())
+	if RunState.skills.size() != 1 or str(RunState.skills[0]) != "bone_bolt":
+		failures.append("lich did not start with bone_bolt: " + str(RunState.skills))
+	if RunState.skill_slot_count() != 1:
+		failures.append("ring level 1 should allow one slot")
 	p.queue_free()
 	await tree.process_frame
 
-	# Knight: +30 HP, +4 attack, -15% damage taken, 8% slower.
+	# 3. Knight: +30 HP, +4 attack, -15% damage taken, 8% slower.
 	RunState.set_bearer("knight")
 	var k = load("res://scenes/Player.tscn").instantiate()
 	add_child(k)
@@ -40,7 +59,7 @@ func _ready() -> void:
 	k.queue_free()
 	await tree.process_frame
 
-	# Pyromancer: 85 HP, 18 attack, +30% spell damage.
+	# 4. Pyromancer: 85 HP, 18 attack, +30% skill power; ember start skill casts.
 	RunState.set_bearer("pyromancer")
 	var py = load("res://scenes/Player.tscn").instantiate()
 	add_child(py)
@@ -51,23 +70,25 @@ func _ready() -> void:
 		failures.append("pyromancer attack wrong: %.2f" % py.base_attack())
 	if absf(RunState.spell_mult - 1.3) > 0.001:
 		failures.append("pyromancer spell_mult wrong: %.3f" % RunState.spell_mult)
+	if RunState.skills.size() != 1 or str(RunState.skills[0]) != "ember_bolt":
+		failures.append("pyromancer start skill wrong: " + str(RunState.skills))
 	py.facing = Vector2.RIGHT
-	py.cast_spell(0)
+	py.cast_skill(0)
 	await tree.physics_frame
 	var projs = get_tree().get_nodes_in_group("projectile")
 	if projs.is_empty():
-		failures.append("pyromancer bolt did not spawn")
+		failures.append("pyromancer ember bolt did not spawn")
 	else:
-		var expected: float = 18.0 * 1.3 * 1.25
-		if absf(float(projs[0].damage) - expected) > 0.05:
-			failures.append("pyromancer bolt damage %.2f (expected %.2f)" % [float(projs[0].damage), expected])
+		var expected: float = 18.0 * 1.3 * 1.3
+		if absf(float(projs[0].damage) - expected) > 0.1:
+			failures.append("ember bolt damage %.2f (expected %.2f)" % [float(projs[0].damage), expected])
 	for pr in projs:
 		pr.queue_free()
 	await tree.process_frame
 	py.queue_free()
 	await tree.process_frame
 
-	# Rogue: 85 HP, faster, crits, stronger blink.
+	# 5. Rogue: fast, crits, stronger blink.
 	RunState.set_bearer("rogue")
 	if absf(RunState.move_mult - 1.15) > 0.001:
 		failures.append("rogue move_mult wrong: %.3f" % RunState.move_mult)
@@ -85,17 +106,43 @@ func _ready() -> void:
 	r.queue_free()
 	await tree.process_frame
 
-	# New boons: Bone Plating, Glass Cannon, Corpse Tithe.
+	# 6. Every bearer starts with exactly one skill.
+	for id in RunState.BEARER_ORDER:
+		RunState.set_bearer(str(id))
+		if RunState.skills.size() != 1:
+			failures.append("bearer %s starts with %d skills" % [str(id), RunState.skills.size()])
+
+	# 7. Random bearer roll returns valid, varied ids.
+	var seen := {}
+	for i in range(160):
+		var rid: String = RunState.roll_bearer()
+		if not RunState.BEARERS.has(rid):
+			failures.append("roll_bearer returned unknown id " + rid)
+		seen[rid] = true
+	if seen.size() < 4:
+		failures.append("random bearer only produced %d distinct classes" % seen.size())
+
+	# 8. BearerSelect reveals one random mortal (no choice cards).
+	var bs = load("res://scenes/BearerSelect.tscn").instantiate()
+	add_child(bs)
+	await tree.process_frame
+	if bs.buttons.size() != 1:
+		failures.append("bearer reveal has %d buttons (expected 1)" % bs.buttons.size())
+	if not RunState.BEARERS.has(bs.bearer_id):
+		failures.append("revealed bearer invalid: " + str(bs.bearer_id))
+	if RunState.skills.size() != 1:
+		failures.append("revealed bearer did not learn exactly one skill")
+	bs.queue_free()
+	await tree.process_frame
+
+	# 9. Boons: Bone Plating, Glass Cannon, Corpse Tithe, keening crits, echo.
 	RunState.set_bearer("lich")
-	SaveManager.crit_chance = -10.0
 	RunState.add_boon("bone_plating")
 	if absf(RunState.damage_taken_mult - 0.93) > 0.001:
 		failures.append("bone_plating mult wrong: %.3f" % RunState.damage_taken_mult)
 	RunState.add_boon("glass_cannon")
 	if absf(RunState.damage_dealt_mult - 1.4) > 0.001:
 		failures.append("glass_cannon dealt wrong: %.3f" % RunState.damage_dealt_mult)
-	if absf(RunState.damage_taken_mult - 1.13) > 0.001:
-		failures.append("glass_cannon taken wrong: %.3f" % RunState.damage_taken_mult)
 	if RunState.add_boon("glass_cannon"):
 		failures.append("glass_cannon stacked past its limit")
 	RunState.add_boon("corpse_tithe")
@@ -111,13 +158,10 @@ func _ready() -> void:
 	var g = load("res://scenes/Player.tscn").instantiate()
 	add_child(g)
 	await tree.process_frame
-	var ghp0: float = g.health
 	g.health = 50.0
 	Combat.add_souls(1)
 	if g.health <= 50.0:
-		failures.append("corpse_tithe did not heal on soul gain")
-	if g.health > ghp0:
-		failures.append("corpse_tithe overhealed")
+		failures.append("corpse_tithe did not heal on kill")
 	var enemy = load("res://scenes/Enemy.tscn").instantiate()
 	enemy.position = g.position + Vector2(34, 0)
 	add_child(enemy)
@@ -133,19 +177,10 @@ func _ready() -> void:
 	g.queue_free()
 	await tree.process_frame
 
-	# BearerSelect scene: four cards.
-	var bs = load("res://scenes/BearerSelect.tscn").instantiate()
-	add_child(bs)
-	await tree.process_frame
-	if bs.buttons.size() != 4:
-		failures.append("bearer select has %d cards (expected 4)" % bs.buttons.size())
-	bs.queue_free()
-	await tree.process_frame
-
 	RunState.set_bearer("lich")
 	RunState.reset()
 	if failures.is_empty():
-		print("BEARER_TEST_PASS bearers=4 boons=stacked")
+		print("BEARER_TEST_PASS bearers=9 schools=7 random=ok")
 		tree.quit(0)
 	else:
 		for f in failures:

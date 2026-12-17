@@ -2,7 +2,7 @@
 
 # GRAVEBOUND
 
-**A dark-fantasy action roguelite about a lich, a cursed Ring, and a dungeon that keeps remembering.**
+**A dark-fantasy action roguelite about a cursed Ring, the mortals it wears, and a dungeon that keeps remembering.**
 
 Godot 4.7.2 · GDScript · 2D pixel art · Keyboard + Controller · Web export included
 
@@ -14,16 +14,11 @@ Godot 4.7.2 · GDScript · 2D pixel art · Keyboard + Controller · Web export i
 
 ## What is Gravebound?
 
-You are a lich breaking out of the underworld — and the Ring you wear has a memory.
+You are the **Ring** — a cursed necromantic artifact lost in a dungeon. Every run begins when a random mortal picks you up. They start as an ordinary human with **one skill**; kills feed the Ring, the Ring levels, opens new skill slots, grants boons — and slowly turns its wearer into a lich.
 
-**Gravebound** is a fast top-down action roguelite. Each run takes you through three seeded maze floors of
-branching rooms, shrines, treasure and elites, ending in a boss room. Between floors you draft boons with
-rarity and stack limits, build your three spell slots from nine spell variants, and grow permanent
-meta-upgrades at the hub with the essence you bank.
+**Gravebound** is a fast top-down action roguelite. Each run takes you through three seeded maze floors of branching rooms, shrines, treasure and elites, ending in a boss room. Between floors you draft boons with rarity and stack limits, and grow permanent meta-upgrades at the hub with the essence you bank.
 
-Die, and the **Ring stays on the floor where you fell**. The next bearer begins there. Defeat the final boss,
-and the Ring is cast back to the top of the dungeon — and the next **cycle** (New Game+) begins, with
-stronger enemies and richer essence.
+Die, and the **Ring stays on the floor where you fell**. The next mortal begins there. Defeat the final boss, and the Ring is cast back to the top of the dungeon — and the next **cycle** (New Game Plus) begins, with stronger enemies and richer essence.
 
 <div align="center">
 
@@ -35,47 +30,41 @@ stronger enemies and richer essence.
 
 | | |
 | --- | --- |
-| ![Hub](docs/screenshots/hub.png) **Hub — choose a run, spend essence, see where the Ring rests** | ![Bearer select](docs/screenshots/bearer_select.png) **Pick your bearer (class)** |
-| ![Boon select](docs/screenshots/boon_select.png) **Draft boons — rarity, stacks, reroll for souls** | ![Spell select](docs/screenshots/spell_select.png) **Build your spell loadout** |
+| ![Hub](docs/screenshots/hub.png) **Hub — start a run, spend essence, see where the Ring rests** | ![Bearer](docs/screenshots/bearer_select.png) **The Ring chooses a random mortal** |
+| ![Boon select](docs/screenshots/boon_select.png) **Draft boons — rarity, stacks, reroll for souls** | ![Skill draft](docs/screenshots/spell_select.png) **Ring levels open skill branches** |
 | ![Upgrade menu](docs/screenshots/upgrade_menu.png) **Capped meta-upgrades (Lv x/5, rising cost)** | ![Pause menu](docs/screenshots/pause_menu.png) **Pause menu (Esc / Start / button)** |
+
+*(Captures are from an earlier build; screens may show the pre-rework selection screens.)*
 
 ## Features
 
 ### Combat
 - **Blink teleport dash** — passes *through* enemies, grants i-frames, and strikes anything along the path.
-- **Three spell slots, nine variants**: Bolt (Bone Bolt / Scattershot / Piercing Lance), Drain
-  (Life Drain / Blood Nova / Crimson Siphon), Summon (Raise Dead / Bone Host / Bone Archer).
-- **Minions** fight for you, and you can **sacrifice** one (`F` / `LB`) to heal.
-- **6 enemy behaviours** (melee husk, ranged shambler, tank warden, charging stalker, orbiting leech,
-  fast reaver) with an **elite** variant, plus three distinct bosses — the Ossuary Warden, the Crypt
-  Sovereign and the Dread Regent — each with phases, summons, charges, rings and teleports.
-- Room types: **combat, elite, shrine, treasure, boss, start**, with timed spike traps, torches, pillars
-  and procedural pixel art for every floor.
+- **One starting skill, four slots earned:** a fresh mortal knows only their class's starting skill. Ring levels 2, 4 and 6 open the remaining slots (Q / E / R / T).
+- **7 skill schools, 39 skills:** Bone (bolts, volleys, lances, bursts, four summon skills), Blood (life drain, blood nova, crimson siphon, soul rend, blood tide), Iron (shield bash, ground slam, iron lance, war hammer, bulwark), Ember (ember bolt, cinder fan, flame lance, firestorm, ember nova), Shadow (shadow dart, night volley, umbral rend, shade burst, void lance), Hunt (arrow, triple shot, piercing arrow, fang rush, hunter's mark), Holy (smite, radiance, judgment, sanctuary, holy lance).
+- **Summons fixed:** raised minions follow you when the room is quiet, only fight enemies in the active room, walk into the next room with you, and obey the minion cap (2 base, +1 per Legion). Sacrifice one (`F` / `LB`) to heal.
+- **Starting parties:** deeper runs bring companions who spawn with you, follow, fight, show name tags and stay dead if they fall.
+- **6 enemy behaviours** (melee husk, ranged shambler, tank warden, charging stalker, orbiting leech, fast reaver) with an **elite** variant, plus three distinct bosses — the Ossuary Warden, the Crypt Sovereign and the Dread Regent — each with phases, summons, charges, rings and teleports.
+- Room types: **combat, elite, shrine, treasure, boss, start**, with timed spike traps, torches, pillars and procedural pixel art for every floor.
 
-### Roguelike progression (v1.1)
-- **19 boons** with **rarity** (common / rare / epic) and **stack limits**:
-  - Common boons stack up to 3, rares up to 2, epics are unique.
-  - Weighted draft (60 / 30 / 10), rarity-coloured cards, stack counters, and a **15-soul reroll**.
-- **4 bearers (classes)**: The Lich (balanced), The Knight (bulwark), The Pyromancer (spellcaster) and
-  The Rogue (skirmisher) — each with their own stats and playstyle for the whole run.
-- **8 meta-upgrade tracks, each capped at 5 levels**, with costs rising by 25 essence per level.
-  The upgrade menu shows `Lv x/5` and `MAX` on finished tracks.
+### The Ring & progression (v1.2)
+- **Nine random bearers.** The Ring draws its wearer at random: Lich, Knight, Pyromancer, Rogue, Ranger, Cleric, Barbarian, Wretch or Duelist. No picking — the Ring chooses and reveals the mortal, their school and starting skill.
+- **Human to lich.** Ring level 3: Marked. Level 5: Hollowed. Level 7: Lich. The sprite, aura and palette change as the Ring consumes its bearer.
+- **Ring leveling.** Kills grant 10 Ring XP (20 for elites). Each level grants +4 max HP, +1 attack and +2% skill power; the Ring caps at level 10.
+- **Skill branches.** Each slot unlock drafts three skills from the bearer's own school — the branch grown from the random starting skill. No skill is offered from another school.
+- **Boon drafts.** Ring levels 3, 5 and 8 grant a free boon draft mid-run; floors also offer one between rooms. **21 boons** with rarity (common / rare / epic) and **stack limits** (common ×3, rare ×2, epic unique), weighted draft (60/30/10) and a **15-soul reroll**. Includes Grave Attunement (+25% Ring XP per stack) and Second Wind (heal 18 on every Ring level).
+- **8 meta-upgrade tracks, each capped at 5 levels**, with costs rising by 25 essence per level. The upgrade menu shows `Lv x/5` and `MAX` on finished tracks.
 
-### The Ring
-- **The Ring remembers the floor.** Death (or abandoning) keeps the Ring on that floor; the next run can
-  start from the deepest floor reached — skipped floors grant extra boon picks — or you can choose to start
-  from Floor 1.
-- **New Game+ cycles.** After the final boss, the Ring falls back to Floor 1 and the dungeon enters the next
-  cycle: +25% enemy and boss HP/damage and +25% essence banked per cycle.
-- **Essence banking**: souls collected in a run are banked at the end of every floor, multiplied by
-  meta-upgrades, the Grave Tithe boon and the cycle bonus.
+### The Ring's memory
+- **The Ring remembers the floor.** Death (or abandoning) keeps the Ring on that floor; the next run can start from the deepest floor reached — skipped floors grant extra boon picks — or you can choose to start from Floor 1.
+- **New Game+ cycles.** After the final boss, the Ring falls back to Floor 1 and the dungeon enters the next cycle: +25% enemy and boss HP/damage and +25% essence banked per cycle.
+- **Essence banking**: souls collected in a run are banked at the end of every floor, multiplied by meta-upgrades, the Grave Tithe boon and the cycle bonus.
 
 ### Presentation & input
-- Procedural pixel art (48 generated PNG assets), synthesized sound effects (no audio files), particles,
-  damage numbers, soul popups, hit flashes, screen shake, minimap with explored/adjacent rooms.
-- **Controller support** out of the box: left stick / D-pad move, A attack, B blink, X/Y/RB spells,
-  LB sacrifice, Start pause; menus navigate with the D-pad and A.
-- Pause menu via `Esc`, `Start`, or the on-screen pause button with Resume / Restart Floor / Abandon Run.
+- Procedural pixel art (50 generated PNGs), synthesized sound effects (no audio files), particles, damage numbers, soul popups, hit flashes, screen shake, minimap with explored/adjacent rooms.
+- **Controller support** out of the box: left stick / D-pad move, A attack, B blink, X/Y/RB/Back skills, LB sacrifice, Start pause; menus navigate with the D-pad and A.
+- Pause menu via `Esc`, `Start`, or the on-screen pause button with Resume / Restart Floor / Abandon Run / Mute. `M` mutes.
+- **How to Play** overlay at the hub.
 - **Web build**: the game ships with an HTML5 export preset (`build/`).
 
 ## How to play
@@ -85,22 +74,22 @@ stronger enemies and richer essence.
 | Move | `W A S D` | Left stick / D-pad |
 | Attack (melee) | `J` | `A` |
 | Blink teleport | `Space` | `B` |
-| Spell 1 (Bolt) | `Q` | `X` |
-| Spell 2 (Drain) | `E` | `Y` |
-| Spell 3 (Summon) | `R` | `RB` |
+| Skill 1 | `Q` | `X` |
+| Skill 2 | `E` | `Y` |
+| Skill 3 | `R` | `RB` |
+| Skill 4 | `T` | `Back` |
 | Sacrifice minion (heal) | `F` | `LB` |
 | Pause | `Esc` | `Start` |
-| Pick boon cards | `1` `2` `3` | D-pad + `A` |
+| Pick reward card | `1` `2` `3` | D-pad + `A` |
 | Reroll boons | `R` | D-pad to button + `A` |
-| Pick bearer | `1`–`4` | D-pad + `A` |
+| Mute sound | `M` | — |
 
-**Loop:** Hub → Bearer → Spells → Floor 1 maze → boss → Boon draft → Floor 2 → boons → Floor 3 → Dread Regent
-→ Cycle +1. On death, the Ring stays where you fell and your essence is banked.
+**Loop:** Hub → the Ring picks a random mortal → Floor 1 maze → kills level the Ring (stats, skill slots, boon drafts, human → lich) → boss → Boon draft → Floor 2 → Floor 3 boss (Dread Regent) → Cycle +1. On death, the Ring stays where you fell and your essence is banked.
 
 **Tips**
-- Clear every room before moving on — doors only open when a room is cleared (shrine/chest rooms need you to
-  use them first).
+- Clear every room before moving on — doors only open when a room is cleared (shrine/chest rooms need you to use them first).
 - Blink through an enemy to strike it while dodging; it has i-frames.
+- Your first Ring level comes after two kills — the second skill slot follows fast. Choose branches that cover what your starting skill lacks.
 - Rerolls cost 15 souls — souls are banked at the end of each floor, so consider what you want to carry.
 
 ## Run it
@@ -127,7 +116,7 @@ python3 -m http.server 8000 --directory build
 # open http://localhost:8000
 ```
 
-A prebuilt HTML5 export is in `build/` when built locally (ignored by git); CI uploads it as an artifact.
+A prebuilt HTML5 export is in `build/`; CI uploads it as an artifact.
 
 **Save file**: `user://gravebound_save.json` (Linux: `~/.local/share/godot/app_userdata/Gravebound/`).
 
@@ -143,28 +132,31 @@ tools/run_tests.sh          # runs the full suite (all test scenes + FullRunTest
 | --- | --- |
 | `CombatTest` | kill rewards, damage, projectile mask, minion groups |
 | `EconomyTest` | essence persistence, capped upgrades (`Lv x/5`, rising cost, `MAX`), stats applied, soul bonus |
-| `ComplexityTest` | boon stacks & limits, rarity rollout, spell variants, minions, sacrifice, room types |
-| `RingTest` | Ring floor persistence, start-floor + extra boon picks, cycle scaling, cycle reset, banking |
-| `BearerTest` | each bearer's baseline stats/modifiers, new boon modifiers, kill-heal, bearer select |
-| `InventoryTest` | content counts (enemies, bearers, boons, upgrades, bosses, spell variants) |
+| `ComplexityTest` | boon stacks & limits, skill effects by branch, minion caps, sacrifice, room types, reward screens |
+| `VariantsTest` | school branches, Grave Volley / Soul Rend / Grave Colossus, party spawn + death, mute, help overlay |
+| `RingTest` | Ring floor persistence, Ring leveling (stats, slots, boon drafts), human → lich forms, cycle scaling, banking |
+| `BearerTest` | all 9 bearers and their starting skills/schools, random roll variety, reveal screen, boon modifiers |
+| `InventoryTest` | content counts (enemies, bearers, schools, skills, boons, upgrades, bosses) |
 | `PolishTest` | all assets load, blink through enemies, crits, ranged AI, bosses, room locks, UI scenes |
 | `DungeonTest` | maze sizes, connectivity, symmetry, boss isolation, lazy room instantiation |
 | `RunTest` | boss kill, boss room lock, floor-3 win transition |
-| `InputTest` | keyboard + gamepad bindings, UI navigation bindings, pause/resume |
+| `InputTest` | keyboard + gamepad bindings (incl. 4th skill), UI navigation bindings, pause/resume |
 | `FullRunTest` (×3) | full floor walk start → boss for floors 1, 2 and 3 |
 
-The last local run on 2026-12-17: **all tests pass** — see [VERIFY_REPORT.md](VERIFY_REPORT.md).
+Latest local run on 2026-12-17: **all 12 test scenes pass**.
 
 ## Project layout
 
 ```
-autoloads/      SaveManager (save, upgrades, Ring, cycles), RunState (bearers, boons, spells),
-                RoomGenerator (seeded mazes, enemy data), Combat, UIManager, Controls, Sfx, Fx, PrioConfig
-scripts/        Player, Enemy, Boss, Minion, Projectile, Room, Floor, HUD, Hub, UpgradeMenu,
-                BearerSelect, BoonSelect, SpellSelect, PauseMenu, Win, Lose, Minimap
+autoloads/      SaveManager (save, upgrades, Ring floor, cycles), RunState (bearers, Ring leveling,
+                skills & schools, boons, party), RoomGenerator (seeded mazes, enemy data),
+                Combat, UIManager, Controls, Sfx, Fx, PrioConfig
+scripts/        Player, Enemy, Boss, Minion (summons + party), Projectile, Room, Floor, HUD, Hub,
+                UpgradeMenu, BearerSelect (random reveal), BoonSelect, SpellSelect (skill draft),
+                PauseMenu, HelpMenu, Win, Lose, Minimap
 scenes/         Main, Hub, Floor, Room, Player, Enemy, Boss, ... and the test scenes
-assets/         Generated pixel art (tools/gen_art.py → 48 PNGs)
-tools/          gen_art.py, shots.gd (screenshot generator), run_tests.sh
+assets/         Generated pixel art (tools/gen_art.py → 50 PNGs)
+tools/          gen_art.py, shots.gd (screenshot generator), run_tests.sh, export_web.sh
 tests/          Headless test scripts (scenes/<Name>Test.tscn)
 docs/           Screenshots for this README
 .github/        CI: headless tests + web export artifact
@@ -180,8 +172,7 @@ gh repo create gravebound --public --source=. --remote=origin --push
 git remote add origin git@github.com:<you>/gravebound.git && git push -u origin main
 ```
 
-Suggested repo description: *"A dark-fantasy action roguelite about a lich, a cursed Ring that remembers
-every floor, and New Game+ cycles — built with Godot 4."*
+Suggested repo description: *"A dark-fantasy action roguelite about a cursed Ring that remembers every floor, wears random mortals, and turns them into liches — built with Godot 4."*
 
 ## Credits & license
 

@@ -2,7 +2,7 @@ extends Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build("THE LICH FALLS", "The Ring remains on Floor %d. The next bearer begins there." % SaveManager.ring_floor, "Kills this run: %d\nSouls banked: %d\nEssence kept: %d\nBoons taken: %d\nDeaths: %d\nCycle: %d" % [Combat.run_kills, Combat.run_souls, SaveManager.essence, RunState.boons.size(), SaveManager.run_deaths, SaveManager.cycle], Color(0.55, 0.3, 0.36))
+	_build("THE RING TAKES ANOTHER", "The Ring remains on Floor %d. The next mortal begins there." % SaveManager.ring_floor, "Kills this run: %d\nRing reached Level %d (%s)\nSouls banked: %d\nEssence kept: %d\nBoons taken: %d\nDeaths: %d  ·  Cycle: %d" % [Combat.run_kills, RunState.ring_level, RunState.form_name(), Combat.run_souls, SaveManager.essence, RunState.boons.size(), SaveManager.run_deaths, SaveManager.cycle], Color(0.55, 0.3, 0.36))
 
 func _build(title_text: String, sub_text: String, stats_text: String, tint: Color) -> void:
 	var bg := TextureRect.new()

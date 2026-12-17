@@ -12,9 +12,15 @@ var cards: Array = []
 var reroll_btn: Button = null
 var sub_label: Label = null
 var title_label: Label = null
+var overlay_mode: bool = false
+var done_emitted: bool = false
+
+signal done
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if overlay_mode:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	_roll_choices()
 
@@ -35,7 +41,7 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	title_label = Label.new()
-	title_label.text = "CHOOSE A BOON"
+	title_label.text = "THE RING GRANTS A BOON" if overlay_mode else "CHOOSE A BOON"
 	title_label.position = Vector2(340, 70)
 	title_label.size = Vector2(600, 60)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,7 +113,9 @@ func _roll_choices() -> void:
 
 func _refresh_texts() -> void:
 	if sub_label:
-		if RunState.boons_to_pick > 0:
+		if overlay_mode:
+			sub_label.text = "Ring Level %d — choose a boon.   (press 1, 2 or 3  ·  R reroll)" % RunState.ring_level
+		elif RunState.boons_to_pick > 0:
 			var remaining: int = maxi(1, RunState.boons_to_pick)
 			sub_label.text = "The Ring remembers — %d boon pick%s left. Choose one.   (press 1, 2 or 3)" % [remaining, "" if remaining == 1 else "s"]
 		else:
@@ -201,6 +209,13 @@ func _pick(index: int) -> void:
 	if not RunState.add_boon(choices[index]):
 		return
 	Sfx.play("pickup", 1.0, -2.0)
+	if overlay_mode:
+		RunState.pending_boon_picks = maxi(0, RunState.pending_boon_picks - 1)
+		if not done_emitted:
+			done_emitted = true
+			done.emit()
+		queue_free()
+		return
 	if RunState.boons_to_pick > 0:
 		RunState.boons_to_pick -= 1
 		if RunState.boons_to_pick > 0:
@@ -214,6 +229,9 @@ func _reroll() -> void:
 	Combat.run_souls -= REROLL_COST
 	UIManager.souls = maxi(0, UIManager.souls - REROLL_COST)
 	Sfx.play("ui", 1.0, -4.0)
+	if overlay_mode:
+		_roll_choices()
+		return
 	get_tree().reload_current_scene()
 
 func _descend() -> void:

@@ -1,171 +1,177 @@
 extends Control
 
-const SLOT_ORDER := ["bolt", "drain", "summon"]
-const SLOT_TITLES := ["Q  ·  BONE BOLT", "E  ·  BLOOD RITE", "R  ·  SUMMONING"]
-const SLOT_KEYS := ["Q", "E", "R"]
+# The Ring's skill draft. A mortal only knows one skill; each Ring level that
+# opens a new slot offers three branches of their starting skill's school.
+# Shown as a pause overlay by Floor (overlay_mode) and usable standalone.
 
-var option_buttons: Dictionary = {}
-var first_button: Button = null
+signal done
+
+var overlay_mode: bool = true
+var choices: Array[String] = []
+var cards: Array = []
+var title_label: Label = null
+var sub_label: Label = null
+var done_once: bool = false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
-	_refresh_options()
-	if first_button:
-		first_button.grab_focus.call_deferred()
+	_roll()
 
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = load("res://assets/hub_bg.png")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.position = Vector2.ZERO
-	bg.size = Vector2(1280, 720)
-	bg.modulate = Color(0.72, 0.68, 0.95, 1.0)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = Color(0.03, 0.02, 0.06, 0.86)
 	dim.position = Vector2.ZERO
 	dim.size = Vector2(1280, 720)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
-	var title := Label.new()
-	title.text = "CHOOSE YOUR SPELLS"
-	title.position = Vector2(340, 34)
-	title.size = Vector2(600, 54)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color(0.9, 0.8, 1.0))
-	title.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.2, 1.0))
-	title.add_theme_constant_override("shadow_offset_x", 3)
-	title.add_theme_constant_override("shadow_offset_y", 3)
-	add_child(title)
-	var sub := Label.new()
-	sub.text = "Bearer: %s   ·   Pick one spell for each slot." % RunState.bearer_name()
-	sub.position = Vector2(240, 92)
-	sub.size = Vector2(800, 28)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 17)
-	sub.add_theme_color_override("font_color", Color(0.72, 0.68, 0.9))
-	add_child(sub)
+	title_label = Label.new()
+	title_label.text = "THE RING REMEMBERS A SKILL"
+	title_label.position = Vector2(240, 54)
+	title_label.size = Vector2(800, 56)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 38)
+	title_label.add_theme_color_override("font_color", Color(0.9, 0.8, 1.0))
+	title_label.add_theme_color_override("font_shadow_color", Color(0.1, 0.05, 0.2, 1.0))
+	title_label.add_theme_constant_override("shadow_offset_x", 3)
+	title_label.add_theme_constant_override("shadow_offset_y", 3)
+	add_child(title_label)
+	sub_label = Label.new()
+	sub_label.position = Vector2(240, 116)
+	sub_label.size = Vector2(800, 30)
+	sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_label.add_theme_font_size_override("font_size", 17)
+	sub_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.9))
+	sub_label.text = "Bearer: %s   ·   %s branch   ·   slots %d / %d" % [
+		RunState.bearer_name(),
+		RunState.school_name(),
+		RunState.skills.size(),
+		RunState.skill_slot_count(),
+	]
+	add_child(sub_label)
 
-	for col in range(SLOT_ORDER.size()):
-		var slot: String = SLOT_ORDER[col]
-		var col_x: float = 80.0 + float(col) * 380.0
-		var header := Label.new()
-		header.text = SLOT_TITLES[col]
-		header.position = Vector2(col_x, 138)
-		header.size = Vector2(360, 30)
-		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		header.add_theme_font_size_override("font_size", 19)
-		header.add_theme_color_override("font_color", Color(0.85, 0.78, 1.0))
-		add_child(header)
-		var opts: Dictionary = RunState.spell_options(slot)
-		option_buttons[slot] = {}
-		var row := 0
-		for id in opts.keys():
-			var data: Dictionary = opts[id]
-			var btn := Button.new()
-			btn.position = Vector2(col_x, 176.0 + float(row) * 106.0)
-			btn.size = Vector2(360.0, 100.0)
-			btn.focus_mode = Control.FOCUS_ALL
-			btn.pressed.connect(_select.bind(slot, str(id)))
-			add_child(btn)
-			var name_label := Label.new()
-			name_label.text = str(data.get("name", id))
-			name_label.position = Vector2(16, 4)
-			name_label.size = Vector2(328, 24)
-			name_label.add_theme_font_size_override("font_size", 18)
-			name_label.add_theme_color_override("font_color", Color(0.97, 0.9, 1.0))
-			name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			btn.add_child(name_label)
-			var desc_label := Label.new()
-			desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			desc_label.text = str(data.get("desc", ""))
-			desc_label.position = Vector2(16, 26)
-			desc_label.size = Vector2(328, 40)
-			desc_label.add_theme_font_size_override("font_size", 13)
-			desc_label.add_theme_color_override("font_color", Color(0.76, 0.73, 0.92))
-			desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			btn.add_child(desc_label)
-			var cd_label := Label.new()
-			cd_label.text = "Cooldown %.1fs" % float(data.get("cd", 0.0))
-			cd_label.position = Vector2(16, 72)
-			cd_label.size = Vector2(328, 18)
-			cd_label.add_theme_font_size_override("font_size", 11)
-			cd_label.add_theme_color_override("font_color", Color(0.62, 0.72, 0.9))
-			cd_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			btn.add_child(cd_label)
-			option_buttons[slot][str(id)] = btn
-			if row == 0 and col == 0:
-				first_button = btn
-			row += 1
+func _roll() -> void:
+	choices.clear()
+	var picks: Array = RunState.roll_skill_choices(3)
+	for id in picks:
+		choices.append(str(id))
+	if choices.is_empty():
+		_finish()
+		return
+	for i in range(choices.size()):
+		_make_card(i, choices[i])
 
-	var confirm := Button.new()
-	confirm.text = "ENTER THE MAZE"
-	confirm.position = Vector2(490, 606)
-	confirm.size = Vector2(300, 54)
-	confirm.add_theme_font_size_override("font_size", 23)
-	confirm.add_theme_color_override("font_color", Color(0.95, 0.88, 1.0))
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.18, 0.11, 0.3, 0.98)
-	csb.border_color = Color(0.62, 0.44, 0.92, 1.0)
-	csb.set_border_width_all(2)
-	csb.set_corner_radius_all(7)
-	confirm.add_theme_stylebox_override("normal", csb)
-	var csbh := csb.duplicate()
-	csbh.bg_color = Color(0.28, 0.18, 0.45, 1.0)
-	csbh.border_color = Color(0.9, 0.7, 1.0, 1.0)
-	confirm.add_theme_stylebox_override("hover", csbh)
-	confirm.add_theme_stylebox_override("focus", csbh)
-	confirm.add_theme_stylebox_override("pressed", csbh)
-	confirm.pressed.connect(_on_confirm)
-	add_child(confirm)
-
-func _style_option(btn: Button, selected: bool) -> void:
+func _make_card(index: int, id: String) -> void:
+	var data: Dictionary = RunState.skill_data(id)
+	var x: float = 70.0 + float(index) * 380.0
+	var card := Panel.new()
 	var sb := StyleBoxFlat.new()
-	if selected:
-		sb.bg_color = Color(0.24, 0.16, 0.4, 1.0)
-		sb.border_color = Color(0.95, 0.8, 1.0, 1.0)
-	else:
-		sb.bg_color = Color(0.13, 0.09, 0.21, 0.96)
-		sb.border_color = Color(0.42, 0.32, 0.62, 1.0)
-	sb.set_border_width_all(3 if selected else 2)
-	sb.set_corner_radius_all(8)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	var sbh := sb.duplicate()
-	sbh.border_color = Color(0.88, 0.72, 1.0, 1.0)
-	sbh.bg_color = Color(0.2, 0.13, 0.33, 1.0)
-	btn.add_theme_stylebox_override("hover", sbh)
-	btn.add_theme_stylebox_override("focus", sbh)
+	sb.bg_color = Color(0.09, 0.06, 0.15, 0.98)
+	sb.border_color = Color(0.55, 0.42, 0.88, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	card.add_theme_stylebox_override("panel", sb)
+	card.position = Vector2(x, 170)
+	card.size = Vector2(360, 380)
+	add_child(card)
+	cards.append(card)
 
-func _refresh_options() -> void:
-	for slot in SLOT_ORDER:
-		if not option_buttons.has(slot):
-			continue
-		var chosen: String = RunState.spell_id(slot)
-		var map: Dictionary = option_buttons[slot]
-		for id in map.keys():
-			_style_option(map[id], str(id) == chosen)
+	var key := Label.new()
+	key.text = "[%d]" % (index + 1)
+	key.position = Vector2(16, 12)
+	key.add_theme_font_size_override("font_size", 16)
+	key.add_theme_color_override("font_color", Color(0.7, 0.65, 0.9))
+	card.add_child(key)
 
-func _select(slot: String, id: String) -> void:
-	if RunState.set_spell(slot, id):
-		Sfx.play("ui", 1.0, -4.0)
-	_refresh_options()
+	var icon := TextureRect.new()
+	var icon_path: String = RunState.skill_icon(id)
+	if ResourceLoader.exists(icon_path):
+		icon.texture = load(icon_path)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.position = Vector2(132, 44)
+	icon.size = Vector2(96, 96)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(icon)
 
-func _start_floor() -> int:
-	var start_floor: int = clampi(RunState.pending_start_floor, 1, 3)
-	RunState.boons_to_pick = maxi(0, start_floor - 1)
-	RoomGenerator.next_floor_index = start_floor
-	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(start_floor, int(Time.get_unix_time_from_system()))
-	return start_floor
+	var name_label := Label.new()
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.text = RunState.skill_name(id)
+	name_label.position = Vector2(16, 150)
+	name_label.size = Vector2(328, 56)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 24)
+	name_label.add_theme_color_override("font_color", Color(0.97, 0.9, 1.0))
+	card.add_child(name_label)
 
-func _on_confirm() -> void:
-	Sfx.play("ui", 1.0, -4.0)
-	var start_floor: int = _start_floor()
-	if start_floor > 1:
-		get_tree().change_scene_to_file("res://scenes/BoonSelect.tscn")
-	else:
-		get_tree().change_scene_to_file("res://scenes/Floor.tscn")
+	var school_label := Label.new()
+	school_label.text = "%s  ·  %.1fs cooldown" % [RunState.school_name(str(data.get("school", ""))), float(data.get("cd", 0.0))]
+	school_label.position = Vector2(16, 208)
+	school_label.size = Vector2(328, 20)
+	school_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	school_label.add_theme_font_size_override("font_size", 13)
+	school_label.add_theme_color_override("font_color", Color(0.62, 0.72, 0.9))
+	card.add_child(school_label)
+
+	var desc_label := Label.new()
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.text = RunState.skill_desc(id)
+	desc_label.position = Vector2(22, 234)
+	desc_label.size = Vector2(316, 80)
+	desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc_label.add_theme_font_size_override("font_size", 15)
+	desc_label.add_theme_color_override("font_color", Color(0.78, 0.75, 0.92))
+	card.add_child(desc_label)
+
+	var btn := Button.new()
+	btn.text = "Learn"
+	btn.position = Vector2(20, 318)
+	btn.size = Vector2(320, 48)
+	btn.add_theme_font_size_override("font_size", 19)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.16, 0.1, 0.28, 0.98)
+	bsb.border_color = Color(0.62, 0.44, 0.92, 1.0)
+	bsb.set_border_width_all(2)
+	bsb.set_corner_radius_all(6)
+	btn.add_theme_stylebox_override("normal", bsb)
+	var bsbh := bsb.duplicate()
+	bsbh.bg_color = Color(0.26, 0.17, 0.42, 1.0)
+	bsbh.border_color = Color(0.95, 0.8, 1.0, 1.0)
+	btn.add_theme_stylebox_override("hover", bsbh)
+	btn.add_theme_stylebox_override("focus", bsbh)
+	btn.add_theme_stylebox_override("pressed", bsbh)
+	btn.add_theme_color_override("font_color", Color(0.95, 0.88, 1.0))
+	btn.pressed.connect(_pick.bind(index))
+	card.add_child(btn)
+	if index == 0:
+		btn.grab_focus.call_deferred()
+
+func _pick(index: int) -> void:
+	if done_once or index < 0 or index >= choices.size():
+		return
+	if not RunState.learn_skill(choices[index]):
+		return
+	RunState.pending_skill_picks = maxi(0, RunState.pending_skill_picks - 1)
+	Sfx.play("pickup", 1.0, -2.0)
+	_finish()
+
+func _finish() -> void:
+	if done_once:
+		return
+	done_once = true
+	done.emit()
+	if overlay_mode:
+		queue_free()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if done_once:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_1 or event.keycode == KEY_KP_1:
+			_pick(0)
+		elif event.keycode == KEY_2 or event.keycode == KEY_KP_2:
+			_pick(1)
+		elif event.keycode == KEY_3 or event.keycode == KEY_KP_3:
+			_pick(2)

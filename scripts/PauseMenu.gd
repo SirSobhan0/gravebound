@@ -97,7 +97,7 @@ func _build() -> void:
 	panel.add_child(mute_btn)
 	_refresh_mute()
 	var info := Label.new()
-	info.text = "WASD/Stick move  ·  J/A attack  ·  Q E R spells\nSPACE/B blink  ·  F/LB sacrifice minion  ·  M mute"
+	info.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T skills\nSPACE/B blink  ·  F/LB sacrifice minion  ·  M mute"
 	info.position = Vector2(20, 390)
 	info.size = Vector2(400, 50)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

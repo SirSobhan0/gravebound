@@ -16,9 +16,11 @@ func _ready() -> void:
 		for r in data.get("rooms", []):
 			if r.get("is_boss", false):
 				boss_count += 1
-	var spell_variants := 0
-	for slot in ["bolt", "drain", "summon"]:
-		spell_variants += RunState.spell_options(slot).size()
+	var skills := RunState.SKILLS.size()
+	var schools := {}
+	for id in RunState.SKILLS.keys():
+		var s: String = str(RunState.SKILLS[id].get("school", ""))
+		schools[s] = int(schools.get(s, 0)) + 1
 	var boons: int = RunState.BOONS.size()
 	var bearers: int = RunState.BEARERS.size()
 	var capped: int = 0
@@ -26,6 +28,7 @@ func _ready() -> void:
 		if int(RunState.BOONS[id].get("max", 1)) > 0:
 			capped += 1
 	var player_script = load("res://scripts/Player.gd")
-	var has_spells: bool = player_script != null
-	print("INVENTORY enemy_types=%d minion_types=%d meta_upgrades=%d upgrade_max_levels=%d bearers=%d bosses=%d floors=3 spell_slots=3 spell_variants=%d boons=%d capped_boons=%d spells_script=%s" % [enemies, minions, upgrades, upgrade_max, bearers, boss_count, spell_variants, boons, capped, str(has_spells)])
+	var has_skills: bool = player_script != null
+	var party_pool: int = RunState.COMPANION_POOL.size()
+	print("INVENTORY enemy_types=%d minion_types=%d meta_upgrades=%d upgrade_max_levels=%d bearers=%d bosses=%d floors=3 skills=%d schools=%d max_skill_slots=%d party_pool=%d boons=%d capped_boons=%d ring_max_level=%d skills_script=%s" % [enemies, minions, upgrades, upgrade_max, bearers, boss_count, skills, schools.size(), RunState.MAX_SKILL_SLOTS, party_pool, boons, capped, RunState.RING_MAX_LEVEL, str(has_skills)])
 	get_tree().quit(0)
