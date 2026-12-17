@@ -6,6 +6,7 @@ extends Control
 var buttons: Array = []
 var bearer_id: String = "lich"
 var start_btn: Button = null
+var begun: bool = false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -162,6 +163,9 @@ func _stats_text(data: Dictionary) -> String:
 	return "\n".join(lines)
 
 func _begin() -> void:
+	if begun:
+		return
+	begun = true
 	Sfx.play("pickup", 1.0, -2.0)
 	RunState.reset()
 	RunState.build_party(RunState.pending_start_floor)
