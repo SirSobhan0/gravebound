@@ -75,7 +75,7 @@ func _build() -> void:
 	add_child(card)
 
 	var sprite := TextureRect.new()
-	sprite.texture = load("res://assets/human.png")
+	sprite.texture = load(RunState.bearer_sprite())
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.position = Vector2(26, 22)
@@ -135,7 +135,7 @@ func _build() -> void:
 	start_btn.grab_focus.call_deferred()
 
 	var note := Label.new()
-	note.text = "Every Ring bearer is drawn at random. Skills are earned by leveling the Ring, never picked up front."
+	note.text = "12 mortals can find the Ring. Each run crosses 100 floors in 5 acts. Skills, relics and party are earned, never picked up front."
 	note.position = Vector2(240, 656)
 	note.size = Vector2(800, 24)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

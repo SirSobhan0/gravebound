@@ -107,6 +107,54 @@ WHITE = (255, 255, 255, 255)
 # ----------------------------------------------------------------------------
 # characters
 # ----------------------------------------------------------------------------
+def human_class(robe, robe_d, hair, skin, accent, gear="sword"):
+    p = Pen(32, 32)
+    p.poly([(11, 15), (21, 15), (24, 30), (8, 30)], robe)
+    p.poly([(11, 15), (13, 15), (10, 30), (8, 30)], robe_d)
+    p.poly([(19, 15), (21, 15), (24, 30), (22, 30)], robe_d)
+    p.rect((11, 26, 21, 30), (30, 24, 24, 255))
+    p.rect((11, 21, 21, 23), (92, 62, 40, 255))
+    p.rect((15, 21, 17, 23), accent)
+    p.ellipse((7, 15, 12, 22), robe)
+    p.ellipse((20, 15, 25, 22), robe)
+    p.ellipse((11, 5, 21, 16), skin)
+    p.ellipse((11, 5, 21, 9), hair)
+    p.rect((12, 8, 13, 9), (40, 28, 22, 255))
+    p.rect((19, 8, 20, 9), (40, 28, 22, 255))
+    p.rect((14, 12, 18, 13), (180, 120, 110, 255))
+    if gear == "sword":
+        p.rect((24, 12, 25, 25), (190, 195, 205, 255))
+        p.rect((22, 12, 27, 13), (120, 82, 50, 255))
+    elif gear == "staff":
+        p.rect((26, 5, 27, 30), WOOD)
+        p.ellipse((24, 2, 30, 8), accent)
+        p.dot(25, 3, WHITE)
+    elif gear == "bow":
+        p.d.arc([_sc(18), _sc(8), _sc(30), _sc(24)], 270, 90, fill=WOOD, width=_sc(1.5))
+        p.line([(24, 8), (24, 24)], (215, 205, 185, 255), 0.8)
+    elif gear == "shield":
+        p.ellipse((1, 15, 9, 27), robe_d)
+        p.ellipse((2, 17, 8, 25), accent)
+    elif gear == "mace":
+        p.rect((25, 14, 27, 26), WOOD_D)
+        p.ellipse((23, 10, 30, 18), STEEL)
+    elif gear == "dagger":
+        p.rect((23, 16, 25, 24), (200, 205, 215, 255))
+        p.rect((22, 24, 26, 25), WOOD_D)
+    elif gear == "axe":
+        p.rect((25, 10, 26, 28), WOOD)
+        p.poly([(26, 9), (31, 12), (26, 17)], STEEL)
+    elif gear == "orb":
+        p.ellipse((23, 14, 30, 21), accent)
+        p.ellipse((25, 16, 28, 19), WHITE)
+    elif gear == "skull":
+        p.rect((25, 10, 26, 28), WOOD_D)
+        p.ellipse((22, 4, 30, 12), BONE)
+        p.dot(24, 7, (30, 20, 40, 255))
+        p.dot(28, 7, (30, 20, 40, 255))
+    return p.finish()
+
+
 def human():
     p = Pen(32, 32)
     # cloak body
@@ -1067,6 +1115,69 @@ def boss_devourer():
     return p.finish()
 
 
+def mirror_wraith():
+    p = Pen(32, 32)
+    # pale blue floating wraith holding a mirror disc
+    p.poly([(10, 12), (22, 12), (26, 31), (6, 31)], (72, 92, 128, 255))
+    p.poly([(10, 12), (14, 12), (11, 31), (6, 31)], (48, 62, 90, 255))
+    p.ellipse((10, 3, 22, 16), (96, 118, 158, 255))
+    p.ellipse((12, 6, 20, 15), (26, 36, 58, 255))
+    p.dot(14, 10, (210, 240, 255, 255), 2)
+    p.dot(18, 10, (210, 240, 255, 255), 2)
+    # mirror
+    p.ellipse((1, 12, 11, 26), (160, 190, 220, 255))
+    p.ellipse((2, 14, 10, 24), (220, 240, 255, 255))
+    p.line([(4, 16), (8, 22)], WHITE, 0.8)
+    # shards
+    p.poly([(24, 16), (27, 18), (24, 22)], CYAN)
+    p.poly([(27, 24), (30, 26), (27, 29)], CYAN)
+    return p.finish()
+
+
+def bone_summoner():
+    p = Pen(32, 32)
+    # hooded bone-robed summoner with staff and raised hand
+    p.poly([(10, 11), (22, 11), (25, 31), (7, 31)], (66, 58, 52, 255))
+    p.poly([(10, 11), (14, 11), (11, 31), (7, 31)], (44, 38, 34, 255))
+    p.rect((12, 20, 20, 22), BONE_SH)
+    p.ellipse((10, 3, 22, 16), (82, 72, 64, 255))
+    p.ellipse((12, 6, 20, 15), (24, 20, 18, 255))
+    p.dot(14, 10, GREEN, 2)
+    p.dot(18, 10, GREEN, 2)
+    # staff + raised hand
+    p.rect((25, 4, 26, 30), WOOD)
+    p.ellipse((23, 1, 29, 7), BONE)
+    p.dot(25, 3, GREEN)
+    p.ellipse((4, 14, 10, 20), BONE)
+    p.dot(7, 16, GREEN)
+    return p.finish()
+
+
+def iron_juggernaut():
+    p = Pen(32, 32)
+    # heavy iron golem
+    p.ellipse((7, 8, 25, 26), (88, 94, 116, 255))
+    p.ellipse((9, 10, 23, 24), (62, 68, 88, 255))
+    p.ellipse((11, 12, 21, 22), (104, 110, 134, 255))
+    # shoulders / fists
+    p.ellipse((1, 12, 10, 24), (78, 84, 106, 255))
+    p.ellipse((22, 12, 31, 24), (78, 84, 106, 255))
+    p.dot(5, 18, (220, 230, 255, 255), 1.4)
+    p.dot(27, 18, (220, 230, 255, 255), 1.4)
+    # head slit eyes
+    p.rect((11, 14, 21, 17), (40, 44, 58, 255))
+    p.dot(14, 15, CYAN, 1.4)
+    p.dot(18, 15, CYAN, 1.4)
+    # rivets
+    p.dot(12, 11, (180, 190, 215, 255))
+    p.dot(20, 11, (180, 190, 215, 255))
+    p.dot(16, 22, (180, 190, 215, 255))
+    # feet
+    p.rect((9, 26, 14, 31), (62, 68, 88, 255))
+    p.rect((18, 26, 23, 31), (62, 68, 88, 255))
+    return p.finish()
+
+
 def emblem():
     p = Pen(96, 96)
     # dark crest disc
@@ -1104,6 +1215,20 @@ def emblem():
 # ----------------------------------------------------------------------------
 def main():
     save(human(), "human.png")
+    save(human_class((70, 82, 110, 255), (46, 54, 78, 255), (120, 90, 50, 255), (222, 190, 160, 255), GOLD, "shield"), "class_knight.png")
+    save(human_class((140, 60, 40, 255), (92, 34, 26, 255), (40, 26, 20, 255), (222, 180, 150, 255), EMBER, "staff"), "class_pyromancer.png")
+    save(human_class((48, 56, 70, 255), (28, 34, 46, 255), (40, 30, 30, 255), (214, 180, 150, 255), (200, 210, 220, 255), "dagger"), "class_rogue.png")
+    save(human_class((56, 86, 54, 255), (34, 54, 36, 255), (92, 62, 36, 255), (218, 186, 150, 255), (200, 170, 90, 255), "bow"), "class_ranger.png")
+    save(human_class((216, 204, 170, 255), (170, 158, 128, 255), (120, 96, 60, 255), (224, 192, 164, 255), GOLD, "mace"), "class_cleric.png")
+    save(human_class((110, 70, 50, 255), (72, 44, 32, 255), (150, 70, 40, 255), (206, 168, 132, 255), (180, 50, 40, 255), "axe"), "class_barbarian.png")
+    save(human_class((74, 64, 80, 255), (48, 40, 54, 255), (30, 26, 30, 255), (196, 178, 170, 255), RED, "dagger"), "class_wretch.png")
+    save(human_class((90, 60, 110, 255), (58, 36, 74, 255), (220, 210, 190, 255), (220, 188, 160, 255), (220, 200, 120, 255), "sword"), "class_duelist.png")
+    save(human_class((40, 36, 56, 255), (24, 20, 38, 255), (30, 26, 40, 255), (200, 196, 186, 255), GREEN, "skull"), "class_necromancer.png")
+    save(human_class((52, 44, 120, 255), (32, 26, 84, 255), (210, 210, 235, 255), (222, 196, 180, 255), CYAN, "orb"), "class_sorcerer.png")
+    save(human_class((96, 52, 52, 255), (62, 30, 30, 255), (200, 160, 80, 255), (214, 176, 142, 255), (230, 90, 60, 255), "axe"), "class_berserker.png")
+    save(mirror_wraith(), "enemy_mirror.png")
+    save(bone_summoner(), "enemy_summoner.png")
+    save(iron_juggernaut(), "enemy_juggernaut.png")
     save(lich(), "lich.png")
     save(husk(), "enemy_husk.png")
     save(shambler(), "enemy_shambler.png")

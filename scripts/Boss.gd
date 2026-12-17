@@ -296,6 +296,8 @@ func take_damage(amount: float, source: String = "player", crit: bool = false) -
 		Combat.add_souls(value)
 		UIManager.add_souls(value)
 		UIManager.clear_boss()
+		RunState.add_relic(RunState.roll_relic_choice())
+		RunState.add_item(RunState.roll_item_choice())
 		if host:
 			Fx.burst(host, global_position, Color(0.85, 0.5, 1.0), 28, 220.0)
 			Fx.spawn_damage(host, global_position + Vector2(0.0, -50.0), float(value), true, Color(0.8, 0.9, 1.0))

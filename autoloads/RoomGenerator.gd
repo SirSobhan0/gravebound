@@ -3,8 +3,10 @@ extends Node
 const ROOM_W := 480.0
 const ROOM_H := 360.0
 
-# Five floors, each a bigger maze than the last.
-const FLOOR_COUNT := 5
+# One hundred floors, five acts of twenty.
+const FLOOR_COUNT := 100
+const ACT_COUNT := 5
+const ACT_NAMES := ["The Shallows", "The Ossuary", "The Choir", "The Abyss", "The Endless Crypt"]
 
 # Floor omens: a random dungeon curse/gift applied for the whole floor.
 const OMENS := {
@@ -23,7 +25,8 @@ var next_floor_index: int = 1
 var next_floor_data: Dictionary = {}
 
 func floor_grid(floor_index: int) -> Vector2i:
-	match clampi(floor_index, 1, FLOOR_COUNT):
+	var f: int = clampi(floor_index, 1, FLOOR_COUNT)
+	match f:
 		1:
 			return Vector2i(4, 3)
 		2:
@@ -32,7 +35,17 @@ func floor_grid(floor_index: int) -> Vector2i:
 			return Vector2i(5, 4)
 		4:
 			return Vector2i(6, 4)
-	return Vector2i(6, 5)
+		5:
+			return Vector2i(6, 5)
+	var w: int = clampi(6 + int((f - 5) / 20), 6, 9)
+	var h: int = clampi(5 + int((f - 5) / 33), 5, 7)
+	return Vector2i(w, h)
+
+func floor_act(floor_index: int) -> int:
+	return clampi(1 + int((clampi(floor_index, 1, FLOOR_COUNT) - 1) / 20), 1, ACT_COUNT)
+
+func act_name(floor_index: int) -> String:
+	return str(ACT_NAMES[floor_act(floor_index) - 1])
 
 func _opposite(dir: String) -> String:
 	if dir == "n":
@@ -180,11 +193,11 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 					rtype = "cursed"
 			var enemy_count: int = 0
 			if rtype == "combat":
-				enemy_count = rng.randi_range(1, 2 + floor_index)
+				enemy_count = rng.randi_range(1, mini(2 + int(floor_index / 6), 7))
 			elif rtype == "elite":
-				enemy_count = rng.randi_range(0, 1)
+				enemy_count = rng.randi_range(0, 1 + int(floor_index / 30))
 			elif rtype == "cursed":
-				enemy_count = rng.randi_range(2, 2 + mini(floor_index, 3))
+				enemy_count = rng.randi_range(2, 2 + mini(1 + int(floor_index / 25), 4))
 			var nb := {"n": -1, "e": -1, "s": -1, "w": -1}
 			var ckeys: Array = carved[idx].keys()
 			for d3 in ckeys:
@@ -219,6 +232,8 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 		"rooms": rooms,
 		"seed": int(rng.seed),
 		"floor": floor_index,
+		"act": floor_act(floor_index),
+		"act_name": act_name(floor_index),
 		"omen": omen,
 	}
 
@@ -227,6 +242,7 @@ func enemy_names() -> Array[String]:
 		"Hollow Husk", "Ash Shambler", "Grave Warden",
 		"Bone Stalker", "Soul Leech", "Crypt Reaver",
 		"Cinder Bomber", "Choir Acolyte", "Grave Splitter",
+		"Mirror Wraith", "Bone Summoner", "Iron Juggernaut",
 	]
 
 func enemy_for_theme(theme: int, floor_index: int) -> String:
@@ -245,9 +261,12 @@ func enemy_stats(enemy_name: String, floor_index: int) -> Dictionary:
 		"Cinder Bomber": {"hp": 22.0, "dmg": 12.0, "speed": 135.0, "color": Color(1.0, 0.55, 0.25)},
 		"Choir Acolyte": {"hp": 34.0, "dmg": 6.0, "speed": 95.0, "color": Color(0.45, 0.9, 0.85)},
 		"Grave Splitter": {"hp": 42.0, "dmg": 10.0, "speed": 105.0, "color": Color(0.6, 0.95, 0.55)},
+		"Mirror Wraith": {"hp": 30.0, "dmg": 10.0, "speed": 120.0, "color": Color(0.7, 0.8, 1.0)},
+		"Bone Summoner": {"hp": 38.0, "dmg": 7.0, "speed": 85.0, "color": Color(0.85, 0.8, 0.6)},
+		"Iron Juggernaut": {"hp": 90.0, "dmg": 16.0, "speed": 55.0, "color": Color(0.6, 0.65, 0.8)},
 	}
 	var stats: Dictionary = base.get(enemy_name, base["Hollow Husk"]).duplicate()
-	var mult: float = (1.0 + 0.35 * float(floor_index - 1)) * SaveManager.cycle_mult()
+	var mult: float = (1.0 + 0.10 * float(floor_index - 1)) * SaveManager.cycle_mult()
 	stats["hp"] = float(stats["hp"]) * mult
 	stats["dmg"] = float(stats["dmg"]) * mult
 	return stats
@@ -270,6 +289,12 @@ func enemy_kind(enemy_name: String) -> String:
 			return "healer"
 		"Grave Splitter":
 			return "splitter"
+		"Mirror Wraith":
+			return "mirror"
+		"Bone Summoner":
+			return "summoner"
+		"Iron Juggernaut":
+			return "juggernaut"
 		_:
 			return "melee"
 
@@ -291,6 +316,12 @@ func enemy_sprite(enemy_name: String) -> String:
 			return "res://assets/enemy_acolyte.png"
 		"Grave Splitter":
 			return "res://assets/enemy_splitter.png"
+		"Mirror Wraith":
+			return "res://assets/enemy_mirror.png"
+		"Bone Summoner":
+			return "res://assets/enemy_summoner.png"
+		"Iron Juggernaut":
+			return "res://assets/enemy_juggernaut.png"
 		_:
 			return "res://assets/enemy_husk.png"
 
@@ -298,14 +329,15 @@ func minion_types() -> Array[String]:
 	return ["Skeleton", "Bone Archer"]
 
 func boss_kind(floor_index: int) -> String:
-	match clampi(floor_index, 1, FLOOR_COUNT):
-		1:
+	var f: int = clampi(floor_index, 1, FLOOR_COUNT)
+	match ((f - 1) % 5):
+		0:
 			return "warden"
-		2:
+		1:
 			return "sovereign"
-		3:
+		2:
 			return "regent"
-		4:
+		3:
 			return "choir"
 	return "devourer"
 

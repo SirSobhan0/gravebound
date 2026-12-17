@@ -56,6 +56,47 @@ func flash(node: Node) -> void:
 	tw.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.12)
 	tw.tween_callback(node.remove_meta.bind("flashing"))
 
+func arc_slash(host: Node, pos: Vector2, dir: Vector2, color: Color, radius: float = 42.0, heavy: bool = false) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var arc := Node2D.new()
+	arc.position = pos
+	var base_ang: float = dir.angle()
+	arc.rotation = base_ang - 0.9
+	arc.z_index = 8
+	host.add_child(arc)
+	var count: int = 6
+	for i in range(count):
+		var a: float = -0.9 + 1.8 * float(i) / float(maxi(count - 1, 1))
+		var s := Sprite2D.new()
+		s.texture = load("res://assets/glow.png")
+		s.scale = Vector2(0.5, 0.5) * (1.6 if heavy else 1.0)
+		s.position = Vector2(cos(a), sin(a)) * radius
+		s.modulate = Color(color.r, color.g, color.b, 0.9)
+		arc.add_child(s)
+	var tw := arc.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(arc, "rotation", base_ang + 0.9, 0.18 if heavy else 0.11)
+	tw.tween_property(arc, "modulate:a", 0.0, 0.22)
+	tw.chain().tween_callback(arc.queue_free)
+
+func ring_wave(host: Node, pos: Vector2, color: Color, radius: float = 160.0) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var ring := Sprite2D.new()
+	ring.texture = load("res://assets/glow.png")
+	ring.position = pos
+	ring.scale = Vector2(0.4, 0.4)
+	ring.modulate = Color(color.r, color.g, color.b, 0.55)
+	ring.z_index = 7
+	host.add_child(ring)
+	var target_scale: float = maxf(0.6, radius / 70.0)
+	var tw := ring.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector2(target_scale, target_scale), 0.3)
+	tw.tween_property(ring, "modulate:a", 0.0, 0.32)
+	tw.chain().tween_callback(ring.queue_free)
+
 func soul_popup(host: Node, pos: Vector2, value: int) -> void:
 	if host == null or not is_instance_valid(host):
 		return

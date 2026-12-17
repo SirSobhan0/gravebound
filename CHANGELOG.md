@@ -1,5 +1,40 @@
 # Changelog
 
+## v1.4.0 — "The Hundred Floors" (2026-12-17)
+
+### One hundred floors in five acts
+- **The dungeon is now 100 floors** across five acts — The Shallows (1–20), The Ossuary (21–40), The Choir (41–60), The Abyss (61–80), The Endless Crypt (81–100). Mazes grow from 12 rooms (Floor 1) to 63 (Floor 100); floors 1–5 keep their original sizes. Beating Floor 100's boss starts the next cycle.
+- **Bosses every five floors:** the five boss styles cycle across all 100 floors (`(floor-1) % 5`), scaling with depth. Enemy HP/damage now scale +10% per floor.
+- **Acts in UI:** floor banner shows Act name; HUD shows `Floor N/100 · Act N`.
+- **Ring extended:** Ring level cap raised from 10 to 30 (+5 HP, +1.5 attack, +3% skill power per level); boon drafts now at levels 3/5/8/12/16/20/24/28 so the 100-floor run keeps handing out boons.
+
+### Starting parties & permanently raised dead
+- **Every run starts with a party** (was Floor 2+ only): 1 companion on Floors 1–24, 2 on 25–49, 3 from 50; Necromancer gets +1 party cap and an extra member. Party cap 3 base (4 with Necromancer or Death March relic).
+- **Grave Binding boon (epic):** kills have a 15% chance to raise the slain enemy into your **permanent party** (`Risen <name>`, 60% HP, 70% damage, untinted sprite of its kind). New allies spawn immediately via `RunState.party_changed` → Floor.
+- **Ring spell school (5 new skills, drafted at Ring level 6+ for every bearer):**
+  - **Bind the Dead** — converts your nearest risen minion into a permanent party member (45+ HP, full damage) in one cast.
+  - **Harvest Souls, Ring Pulse, Death Gate, Soul Chains.**
+- **Bound/raised allies** persist across floors (spawned at each floor start), are removed from the minion pool, fight and die like companions.
+
+### Relics & items
+- **16 unique relics** (no stacking): Ashen Heart, Grave Lens, Soul Anchor, Iron Ring, Blood Vial, Swift Iron, Bone Crown, Ring Attunement, Legion Seal, Echoing Ring, Hollow Heart, Death March, Cinder Ward, Soul Lantern, Ring of Ruin, Quiet Step. Drops: bosses always, elites 40%, treasure 20%, cursed chest 30%.
+- **5 one-use items** (bag of 3, key **G** / gamepad R3): Health Flask, Soul Bomb, Bone Charm, Ring Shard, Grave Ward. HUD shows relic count and current items.
+- New input action `use_item` bound to G and JOY_BUTTON_RIGHT_STICK.
+
+### New classes, enemies & sprites
+- **3 new bearers (12 total):** Necromancer (bone, larger party, +10% spell), Sorcerer (ember, +20% spell), Berserker (iron, +5 attack, slower swings).
+- **12 class sprites** (`class_<id>.png`) generated with per-class palette and gear (shield, staff, bow, mace, dagger, axe, orb, skull). BearerSelect and the Player now use them.
+- **3 new enemies (12 total):** Mirror Wraith (teleports near you, fires three-way volleys), Bone Summoner (keeps distance, summons husks), Iron Juggernaut (slow, high HP, ground slam within 95 range). New sprites.
+- New spells/icons reused existing generated art.
+
+### Animation & feedback
+- **Class attack styles:** heavy (knight/barbarian/berserker — big slow arc + shake), quick (rogue/duelist/ranger — double arc), arcane (casters — arc + sparkle), plus school-coloured casts and expanding ring waves (`Fx.arc_slash`, `Fx.ring_wave`).
+- **Enemy animation:** spawn pop-in, idle bob, red windup/fuse pulse, lunge on contact and ranged fire (with muzzle burst), boss slam flash; Minion/party idle bob.
+- **Player/member bob and regen** (Soul Lantern).
+
+### Tests & docs
+- New `GrandTest`: all 100 floors generate connected mazes with one boss and valid omen/act; boss cycle covers 5 styles; floor-100 scaling; starting party scaling; 16 relics; 5 items and their use effects; Ring school gating + Bind the Dead → party; Grave Binding raise on kill; Mirror Wraith / Bone Summoner / Iron Juggernaut behaviour; class sprites; Floor 100 scene load. Suite is now 19 runs; README, Help overlay and docs updated.
+
 ## v1.3.0 — "The Deepest Floors" (2026-12-17)
 
 ### Five floors, five bosses

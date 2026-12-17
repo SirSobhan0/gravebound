@@ -56,8 +56,8 @@ func _ready() -> void:
 			failures.append("kind wrong for " + nm)
 		if not ResourceLoader.exists(RoomGenerator.enemy_sprite(nm)):
 			failures.append("sprite missing for " + nm)
-	if RoomGenerator.enemy_names().size() != 9:
-		failures.append("enemy count %d (expected 9)" % RoomGenerator.enemy_names().size())
+	if RoomGenerator.enemy_names().size() != 12:
+		failures.append("enemy count %d (expected 12)" % RoomGenerator.enemy_names().size())
 
 	var p = load("res://scenes/Player.tscn").instantiate()
 	p.position = Vector2(300, 300)
@@ -345,7 +345,7 @@ func _ready() -> void:
 	await tree.process_frame
 
 	if failures.is_empty():
-		print("DEEP_TEST_PASS floors=5 omens=6 enemies=9 affixes=3 rooms=3 boons=26 apex=7")
+		print("DEEP_TEST_PASS floors=100 omens=6 enemies=12 affixes=3 rooms=3 boons=27 apex=7")
 		tree.quit(0)
 	else:
 		for f in failures:

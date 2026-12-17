@@ -25,6 +25,10 @@ var heal_timer: float = 2.6
 var fuse: float = -1.0
 var exploded: bool = false
 var from_split: bool = false
+var anim_time: float = 0.0
+var base_sprite_scale: Vector2 = Vector2(1.0, 1.0)
+var special_timer: float = 3.0
+var slam_timer: float = 3.0
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -38,6 +42,10 @@ func _ready() -> void:
 	sprite = get_node_or_null("Sprite")
 	if sprite:
 		sprite.z_index = 6
+		base_sprite_scale = sprite.scale
+		sprite.scale = base_sprite_scale * 0.25
+		var pop := create_tween()
+		pop.tween_property(sprite, "scale", base_sprite_scale, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var shadow := Sprite2D.new()
 	shadow.texture = load("res://assets/shadow.png")
 	shadow.position = Vector2(0.0, 11.0)
@@ -89,6 +97,7 @@ func setup(hp: float, dmg: float, spd: float, color: Color = Color(0.9, 0.5, 0.5
 		speed *= 0.9
 		soul_value = 40
 		scale = Vector2(1.5, 1.5)
+		base_sprite_scale = Vector2(1.5, 1.5)
 		var aura := Sprite2D.new()
 		aura.texture = load("res://assets/glow.png")
 		aura.scale = Vector2(1.5, 1.5)
@@ -131,6 +140,11 @@ func _apply_sprite(color: Color = Color(1, 1, 1)) -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	anim_time += delta
+	if sprite:
+		sprite.position.y = sin(anim_time * 6.0 + global_position.x * 0.05) * 1.3
+		if charge_windup > 0.0 or fuse >= 0.0:
+			sprite.modulate = Color(1.0, 0.7, 0.7).lerp(Color(1, 1, 1), 0.5 + 0.5 * sin(anim_time * 26.0))
 	contact_timer = maxf(0.0, contact_timer - delta)
 	shoot_timer = maxf(0.0, shoot_timer - delta)
 	charge_cd = maxf(0.0, charge_cd - delta)
@@ -205,6 +219,33 @@ func _physics_process(delta: float) -> void:
 			if heal_timer <= 0.0:
 				heal_timer = 2.8
 				_heal_allies()
+		"mirror":
+			# Teleports around the player and fires three-way volleys.
+			velocity = (Vector2(-dir.y, dir.x) * 0.6 - dir * 0.2) * speed
+			special_timer -= delta
+			if special_timer <= 0.0:
+				special_timer = randf_range(3.4, 5.0)
+				_teleport_near(player)
+				for off in [-0.32, 0.0, 0.32]:
+					_fire(dir.rotated(off))
+		"summoner":
+			# Keeps its distance and calls husks out of the floor.
+			if dist < 200.0:
+				velocity = -dir * speed
+			elif dist > 300.0:
+				velocity = dir * speed
+			else:
+				velocity = Vector2(-dir.y, dir.x) * speed * 0.3
+			special_timer -= delta
+			if special_timer <= 0.0:
+				special_timer = 6.0
+				_summon_husk()
+		"juggernaut":
+			velocity = dir * speed
+			slam_timer -= delta
+			if slam_timer <= 0.0 and dist < 110.0:
+				slam_timer = 4.0
+				_ground_slam()
 		_:
 			velocity = dir * speed
 	move_and_slide()
@@ -215,6 +256,7 @@ func _physics_process(delta: float) -> void:
 			if dd < 28.0 and contact_timer <= 0.0:
 				touch.take_damage(damage * 0.6, "enemy")
 				contact_timer = 0.9
+				_lunge()
 				if RunState.thorns > 0.0:
 					take_damage(RunState.thorns, "player")
 
@@ -242,6 +284,8 @@ func _run_charger(delta: float, player: Node, dir: Vector2, dist: float) -> void
 			charge_cd = 2.0
 
 func _fire(dir: Vector2) -> void:
+	Fx.burst(get_tree().current_scene, global_position + dir * 20.0, Color(0.85, 0.5, 1.0), 4, 60.0)
+	_lunge()
 	var orb = load("res://scenes/Projectile.tscn").instantiate()
 	orb.position = global_position + dir * 20.0
 	orb.direction = dir
@@ -256,6 +300,44 @@ func _fire(dir: Vector2) -> void:
 	if host:
 		host.add_child(orb)
 	Sfx.play("cast", 0.7, -10.0)
+
+func _lunge() -> void:
+	if sprite == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(sprite, "scale", base_sprite_scale * 1.22, 0.06)
+	tw.tween_property(sprite, "scale", base_sprite_scale, 0.12)
+
+func _teleport_near(player: Node) -> void:
+	var ang: float = randf() * TAU
+	var spot: Vector2 = player.global_position + Vector2(cos(ang), sin(ang)) * randf_range(120.0, 170.0)
+	spot.x = clampf(spot.x, 60.0, RoomGenerator.ROOM_W - 60.0)
+	spot.y = clampf(spot.y, 60.0, RoomGenerator.ROOM_H - 60.0)
+	Fx.burst(get_tree().current_scene, global_position, Color(0.75, 0.85, 1.0), 10, 110.0)
+	global_position = spot
+	Fx.burst(get_tree().current_scene, global_position, Color(0.75, 0.85, 1.0), 10, 110.0)
+
+func _summon_husk() -> void:
+	var host = get_parent()
+	if host == null:
+		return
+	if get_tree().get_nodes_in_group("enemy").size() > 24:
+		return
+	var stats: Dictionary = RoomGenerator.enemy_stats("Hollow Husk", 1)
+	var e = load("res://scenes/Enemy.tscn").instantiate()
+	e.position = global_position + Vector2(randf_range(-34.0, 34.0), randf_range(-34.0, 34.0))
+	host.add_child(e)
+	e.setup(stats["hp"], stats["dmg"], stats["speed"], stats["color"], "Hollow Husk")
+	Fx.burst(get_tree().current_scene, global_position, Color(0.85, 0.8, 0.6), 10, 90.0)
+
+func _ground_slam() -> void:
+	_lunge()
+	Fx.burst(get_tree().current_scene, global_position, Color(0.8, 0.85, 1.0), 16, 160.0)
+	Sfx.play("boss", 1.3, -8.0)
+	var players = get_tree().get_nodes_in_group("player")
+	for p in players:
+		if global_position.distance_to(p.global_position) < 95.0:
+			p.take_damage(damage * 0.9, "enemy")
 
 func _host() -> Node:
 	var host = get_tree().current_scene
@@ -351,6 +433,11 @@ func _die(host: Node) -> void:
 			if child.has_method("set_from_split"):
 				child.set_from_split(true)
 			child.setup(max_health * 0.3, damage * 0.6, speed * 1.15, Color(0.6, 0.95, 0.55), "Hollow Husk")
+	# Grave Binding: a chance for the slain to rise again as a permanent party ally.
+	if not from_split and RunState.raise_chance > 0.0:
+		if RunState.try_raise_dead(enemy_name, max_health, damage, speed, Color(1, 1, 1)):
+			Fx.burst(host, global_position, Color(0.5, 1.0, 0.6), 18, 150.0)
+			Sfx.play("raise", 1.1, -2.0)
 	if host:
 		Fx.burst(host, global_position, Color(0.6, 0.9, 1.0), 10, 140.0)
 		Fx.soul_popup(host, global_position, value)

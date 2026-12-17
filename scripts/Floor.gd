@@ -15,6 +15,7 @@ var current_index: int = 0
 var player = null
 var changing: bool = false
 var overlay = null
+var spawned_party: Dictionary = {}
 
 func _ready() -> void:
 	floor_index = RoomGenerator.next_floor_index
@@ -47,11 +48,27 @@ func _ready() -> void:
 
 func _spawn_party() -> void:
 	for member in RunState.alive_party():
-		var ally = load("res://scenes/Minion.tscn").instantiate()
-		ally.configure_party(member)
-		ally.position = player.position + Vector2(randf_range(-50.0, 50.0), randf_range(30.0, 62.0))
-		ally.follow_target = player
-		add_child(ally)
+		_spawn_party_member(member)
+	if not RunState.party_changed.is_connected(_on_party_changed):
+		RunState.party_changed.connect(_on_party_changed)
+
+func _spawn_party_member(member: Dictionary) -> void:
+	var idx: int = int(member.get("index", 0))
+	if spawned_party.has(idx):
+		return
+	spawned_party[idx] = true
+	var ally = load("res://scenes/Minion.tscn").instantiate()
+	ally.configure_party(member)
+	ally.follow_target = player
+	add_child(ally)
+	ally.position = player.position + Vector2(randf_range(-52.0, 52.0), randf_range(30.0, 64.0))
+
+func _on_party_changed() -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	for member in RunState.alive_party():
+		if not spawned_party.has(int(member.get("index", 0))):
+			_spawn_party_member(member)
 
 func _room_data(index: int) -> Dictionary:
 	var rooms: Array = floor_data.get("rooms", [])
@@ -87,7 +104,7 @@ func _enter_room(index: int, move_dir: String, first: bool = false) -> void:
 	_gather_followers()
 	_update_hud()
 	if hud and hud.has_method("show_floor_banner"):
-		hud.show_floor_banner(floor_index)
+		hud.show_floor_banner(floor_index, RoomGenerator.act_name(floor_index))
 
 func _gather_followers() -> void:
 	# Companions and the risen dead walk in with you.

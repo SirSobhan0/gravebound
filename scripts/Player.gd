@@ -83,7 +83,7 @@ func _apply_form() -> void:
 	if stage == form_stage:
 		return
 	form_stage = stage
-	var human_path := "res://assets/human.png"
+	var human_path := RunState.bearer_sprite()
 	var lich_path := "res://assets/lich.png"
 	if stage >= 3:
 		sprite.texture = load(lich_path)
@@ -138,6 +138,8 @@ func _process(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * 46.0)
 	if camera:
 		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake
+	if RunState.regen_per_sec > 0.0 and health > 0.0 and health < max_health_value():
+		heal(max_health_value() * RunState.regen_per_sec * delta)
 	if sprite:
 		bob += delta * 5.0
 		sprite.position = Vector2(0.0, sin(bob) * 1.4)
@@ -161,6 +163,8 @@ func _physics_process(delta: float) -> void:
 		start_blink(input_dir)
 	if Input.is_action_just_pressed("sacrifice"):
 		sacrifice_minion()
+	if Input.is_action_just_pressed("use_item"):
+		use_first_item()
 	velocity = input_dir * move_speed * (1.0 + SaveManager.movement_bonus) * RunState.move_mult
 	move_and_slide()
 	if Input.is_action_just_pressed("attack") and attack_timer <= 0.0:
@@ -247,7 +251,21 @@ func attack() -> void:
 	var is_crit: bool = randf() < (0.05 + SaveManager.crit_chance + RunState.crit_bonus)
 	var dmg: float = base_attack() * RunState.melee_mult * RunState.damage_dealt_mult * (1.6 if is_crit else 1.0)
 	Sfx.play("crit" if is_crit else "hit", randf_range(0.95, 1.1), -3.0)
-	Fx.burst(_host(), global_position + facing * 28.0, Color(0.6, 0.9, 1.0), 5, 90.0)
+	var school_col: Color = RunState.school_color()
+	var style: String = RunState.attack_style()
+	if style == "heavy":
+		Fx.arc_slash(_host(), global_position + facing * 24.0, facing, school_col, 46.0, true)
+		Fx.burst(_host(), global_position + facing * 28.0, school_col, 8, 110.0)
+		shake = maxf(shake, 2.5)
+	elif style == "quick":
+		Fx.arc_slash(_host(), global_position + facing * 24.0, facing, school_col, 36.0, false)
+		Fx.arc_slash(_host(), global_position + facing * 10.0, facing.rotated(0.5), school_col.lightened(0.2), 30.0, false)
+	elif style == "arcane":
+		Fx.arc_slash(_host(), global_position + facing * 26.0, facing, school_col, 40.0, false)
+		Fx.burst(_host(), global_position + facing * 28.0, school_col, 7, 80.0)
+	else:
+		Fx.arc_slash(_host(), global_position + facing * 26.0, facing, school_col, 40.0, false)
+		Fx.burst(_host(), global_position + facing * 28.0, school_col, 5, 90.0)
 	var space = get_world_2d().direct_space_state
 	var params := PhysicsShapeQueryParameters2D.new()
 	var circle := CircleShape2D.new()
@@ -274,6 +292,9 @@ func cast_skill(slot: int) -> void:
 	if data.is_empty():
 		return
 	var base: float = base_attack() * SaveManager.spell_damage_bonus * RunState.spell_mult * RunState.damage_dealt_mult
+	var cast_col: Color = RunState.school_color(str(data.get("school", "")))
+	Fx.burst(_host(), global_position, cast_col, 8, 70.0)
+	Fx.ring_wave(_host(), global_position, cast_col, 70.0)
 	match str(data.get("effect", "bolt")):
 		"nova":
 			_cast_nova(data, base)
@@ -281,8 +302,72 @@ func cast_skill(slot: int) -> void:
 			_cast_rend(data, base)
 		"summon":
 			_cast_summon(data)
+		"bind":
+			_cast_bind()
 		_:
 			_cast_bolt_skill(data, base)
+
+# Ring spell: turn your nearest risen minion into a permanent party member.
+func _cast_bind() -> void:
+	var best = null
+	var best_dist: float = 280.0
+	for m in get_tree().get_nodes_in_group("minion"):
+		if m == null or not is_instance_valid(m) or m.is_in_group("party"):
+			continue
+		var d: float = global_position.distance_to(m.global_position)
+		if d < best_dist:
+			best = m
+			best_dist = d
+	if best != null:
+		var member: Dictionary = {
+			"name": "Bound " + str(best.kind),
+			"klass": str(best.kind),
+			"hp": maxf(45.0, float(best.max_health)),
+			"dmg": maxf(8.0, float(best.damage)),
+			"speed": float(best.speed),
+			"tint": Color(0.7, 0.95, 0.75, 1.0),
+			"source": "bound",
+		}
+		if RunState.add_party_member(member):
+			best.configure_party(RunState.party[RunState.party.size() - 1])
+			best.health = float(best.max_health)
+			Fx.burst(_host(), best.global_position, Color(0.6, 1.0, 0.7), 16, 140.0)
+			Sfx.play("raise", 1.1, -2.0)
+			Fx.spawn_damage(_host(), global_position + Vector2(0.0, -36.0), 0.0, false, Color(0.7, 1.0, 0.8))
+			return
+	if _host():
+		Fx.burst(_host(), global_position, Color(0.6, 0.5, 0.7), 6, 70.0)
+	Sfx.play("ui", 0.7, -6.0)
+
+func use_first_item() -> void:
+	if RunState.items.is_empty():
+		return
+	var id: String = str(RunState.items[0])
+	if not RunState.consume_item(id):
+		return
+	var col := Color(0.95, 0.85, 0.5)
+	match id:
+		"health_flask":
+			heal(max_health_value() * 0.4)
+			col = Color(1.0, 0.45, 0.5)
+		"soul_bomb":
+			col = Color(0.75, 0.55, 1.0)
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if e != null and is_instance_valid(e) and e.is_visible_in_tree():
+					e.take_damage(70.0, "player")
+			Fx.ring_wave(_host(), global_position, col, 300.0)
+		"bone_charm":
+			col = Color(0.6, 1.0, 0.7)
+			_cast_summon({"kind": "mixed", "count": 2})
+		"ring_shard":
+			RunState.add_ring_xp(80)
+			col = Color(1.0, 0.85, 0.45)
+		"grave_ward":
+			invuln = 2.5
+			col = Color(0.6, 0.85, 1.0)
+	Fx.burst(_host(), global_position, col, 16, 150.0)
+	Fx.ring_wave(_host(), global_position, col, 120.0)
+	Sfx.play("pickup", 0.85, -2.0)
 
 func _cast_bolt_skill(data: Dictionary, base: float) -> void:
 	var count: int = int(data.get("count", 1))
@@ -304,18 +389,7 @@ func _cast_nova(data: Dictionary, base: float) -> void:
 	var mult: float = float(data.get("mult", 1.0))
 	var flat_heal: float = float(data.get("heal", 0.0))
 	var leech: float = float(data.get("leech", 0.0))
-	var color := Color(1.0, 0.35, 0.45)
-	var school: String = str(data.get("school", "blood"))
-	if school == "ember":
-		color = Color(1.0, 0.55, 0.2)
-	elif school == "iron":
-		color = Color(0.8, 0.85, 1.0)
-	elif school == "holy":
-		color = Color(1.0, 0.95, 0.6)
-	elif school == "shadow":
-		color = Color(0.6, 0.4, 1.0)
-	elif school == "bone":
-		color = Color(0.85, 0.95, 1.0)
+	var color: Color = RunState.school_color(str(data.get("school", "blood")))
 	var dealt: float = 0.0
 	for body in get_tree().get_nodes_in_group("enemy"):
 		if body == null or not is_instance_valid(body):
@@ -329,6 +403,7 @@ func _cast_nova(data: Dictionary, base: float) -> void:
 	var host = _host()
 	if host:
 		Fx.burst(host, global_position, color, 14, radius * 0.9)
+		Fx.ring_wave(host, global_position, color, radius)
 	Sfx.play("drain", 1.0, -2.0)
 	if dealt > 0.0:
 		heal(flat_heal + dealt * leech)

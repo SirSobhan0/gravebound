@@ -10,8 +10,8 @@ func _ready() -> void:
 	RunState.reset()
 
 	# 1. Nine bearers, each with a real starting skill from their own school.
-	if RunState.BEARERS.size() != 9:
-		failures.append("bearer count %d (expected 9)" % RunState.BEARERS.size())
+	if RunState.BEARERS.size() != 12:
+		failures.append("bearer count %d (expected 12)" % RunState.BEARERS.size())
 	for id in RunState.BEARER_ORDER:
 		if not RunState.BEARERS.has(id):
 			failures.append("order lists unknown bearer " + str(id))
@@ -180,7 +180,7 @@ func _ready() -> void:
 	RunState.set_bearer("lich")
 	RunState.reset()
 	if failures.is_empty():
-		print("BEARER_TEST_PASS bearers=9 schools=7 random=ok")
+		print("BEARER_TEST_PASS bearers=12 schools=8 random=ok")
 		tree.quit(0)
 	else:
 		for f in failures:

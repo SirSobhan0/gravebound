@@ -4,7 +4,7 @@ extends Node
 # even though project.godot only lists keyboard keys.
 
 func _ready() -> void:
-	for action in ["pause", "move_left", "move_right", "move_up", "move_down", "attack", "dash", "spell_a", "spell_b", "spell_c", "spell_d", "sacrifice"]:
+	for action in ["pause", "move_left", "move_right", "move_up", "move_down", "attack", "dash", "spell_a", "spell_b", "spell_c", "spell_d", "sacrifice", "use_item"]:
 		_ensure(action)
 	_add_key_event("pause", KEY_ESCAPE)
 	_add_key_event("move_left", KEY_A)
@@ -18,6 +18,7 @@ func _ready() -> void:
 	_add_key_event("spell_c", KEY_R)
 	_add_key_event("spell_d", KEY_T)
 	_add_key_event("sacrifice", KEY_F)
+	_add_key_event("use_item", KEY_G)
 
 	_add_joy_button("attack", JOY_BUTTON_A)
 	_add_joy_button("dash", JOY_BUTTON_B)
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_add_joy_button("spell_d", JOY_BUTTON_BACK)
 	_add_joy_button("sacrifice", JOY_BUTTON_LEFT_SHOULDER)
 	_add_joy_button("pause", JOY_BUTTON_START)
+	_add_joy_button("use_item", JOY_BUTTON_RIGHT_STICK)
 
 	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)

@@ -11,6 +11,7 @@ var ring_label: Label = null
 var ring_bg: ColorRect = null
 var ring_fill: ColorRect = null
 var boons_label: Label = null
+var items_label: Label = null
 var boss_bg: ColorRect = null
 var boss_fill: ColorRect = null
 var boss_name_label: Label = null
@@ -50,7 +51,7 @@ func _build() -> void:
 	var cluster_bg := ColorRect.new()
 	cluster_bg.color = Color(0.05, 0.04, 0.09, 0.72)
 	cluster_bg.position = Vector2(10, 10)
-	cluster_bg.size = Vector2(350, 152)
+	cluster_bg.size = Vector2(350, 178)
 	cluster_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cluster_bg)
 	var heart := TextureRect.new()
@@ -115,6 +116,13 @@ func _build() -> void:
 	boons_label.add_theme_font_size_override("font_size", 12)
 	boons_label.add_theme_color_override("font_color", Color(0.88, 0.82, 0.62))
 	add_child(boons_label)
+	items_label = Label.new()
+	items_label.position = Vector2(20, 138)
+	items_label.size = Vector2(336, 32)
+	items_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	items_label.add_theme_font_size_override("font_size", 11)
+	items_label.add_theme_color_override("font_color", Color(0.62, 0.9, 1.0))
+	add_child(items_label)
 
 	# ability slots (bottom-left): up to four skills plus blink
 	for i in range(5):
@@ -231,7 +239,7 @@ func _build() -> void:
 	hint.position = Vector2(250, 700)
 	hint.size = Vector2(1010, 18)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T skills  ·  SPACE/B blink  ·  F/BACK sacrifice  ·  ESC/Start pause"
+	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T skills  ·  SPACE/B blink  ·  F/LB sacrifice  ·  G/R3 item  ·  ESC/Start pause"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.62, 0.58, 0.8, 0.9))
 	add_child(hint)
@@ -246,12 +254,15 @@ func show_flash(text: String) -> void:
 	flash_timer = 1.6
 	flash_label.modulate.a = 1.0
 
-func show_floor_banner(floor_number: int) -> void:
+func show_floor_banner(floor_number: int, act_text: String = "") -> void:
 	var omen_txt: String = RunState.omen_name()
+	var prefix: String = "Floor %d/%d" % [floor_number, RoomGenerator.FLOOR_COUNT]
+	if act_text != "":
+		prefix += " — " + act_text
 	if RunState.omen != "none":
-		show_flash("Floor %d  ·  %s — %s" % [floor_number, omen_txt, RunState.omen_desc()])
+		show_flash("%s  ·  %s: %s" % [prefix, omen_txt, RunState.omen_desc()])
 	else:
-		show_flash("Floor %d  ·  %s" % [floor_number, omen_txt])
+		show_flash("%s  ·  %s" % [prefix, omen_txt])
 
 func refresh_skills() -> void:
 	var icons: Array[String] = []
@@ -306,7 +317,7 @@ func _process(delta: float) -> void:
 	health_fill.size.x = 316.0 * hp_ratio
 	health_label.text = "HP %d/%d" % [int(ceil(UIManager.health)), int(UIManager.max_health)]
 	souls_label.text = "Souls: %d" % UIManager.souls
-	var ftxt: String = "Floor %d  ·  Rooms %d/%d" % [UIManager.floor_index, UIManager.room_index, UIManager.room_total]
+	var ftxt: String = "Floor %d/%d  ·  Act %d  ·  Rooms %d/%d" % [UIManager.floor_index, RoomGenerator.FLOOR_COUNT, RoomGenerator.floor_act(UIManager.floor_index), UIManager.room_index, UIManager.room_total]
 	if RunState.omen != "none":
 		ftxt += "  ·  " + RunState.omen_name()
 	if SaveManager.cycle > 1:
@@ -318,6 +329,12 @@ func _process(delta: float) -> void:
 		ring_label.text = "Ring Lv %d  ·  %d/%d XP  ·  %s" % [RunState.ring_level, RunState.ring_xp, RunState.ring_xp_needed(), RunState.form_name()]
 	ring_fill.size.x = 316.0 * RunState.ring_progress()
 	boons_label.text = "Boons %d  ·  %s  ·  %s" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name()]
+	if items_label:
+		var names: Array[String] = []
+		for it in RunState.items:
+			names.append(RunState.item_name(str(it)))
+		var item_txt: String = "none" if names.is_empty() else ", ".join(names)
+		items_label.text = "Relics %d  ·  Items [G]: %s" % [RunState.relics.size(), item_txt]
 	if shown_skills != RunState.skills.size():
 		refresh_skills()
 	hurt_overlay.color = Color(0.8, 0.1, 0.15, 0.16 * hp_ratio if hp_ratio < 0.35 else 0.0)

@@ -7,7 +7,7 @@ const SAVE_PATH = "user://gravebound_save.json"
 const UPGRADE_MAX := 5
 const UPGRADE_COUNT := 8
 const UPGRADE_STEP := 25
-const RING_MAX_FLOOR := 5
+const RING_MAX_FLOOR := 100
 const CYCLE_STAT_STEP := 0.25
 const CYCLE_ESSENCE_STEP := 0.25
 

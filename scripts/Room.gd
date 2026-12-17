@@ -26,6 +26,7 @@ var shrine_sprite: Sprite2D = null
 var shrine_glow: Sprite2D = null
 var chest_sprite: Sprite2D = null
 var spikes: Array = []
+var loot_given: bool = false
 var rng: RandomNumberGenerator
 
 func setup(data: Dictionary, f_index: int) -> void:
@@ -180,7 +181,21 @@ func _open_doors() -> void:
 			sprite.texture = load("res://assets/door_open.png")
 	if portal_sprite != null:
 		portal_sprite.visible = true
+	_maybe_elite_loot()
 	Sfx.play("door", 1.0, -6.0)
+
+func _maybe_elite_loot() -> void:
+	if loot_given:
+		return
+	loot_given = true
+	if str(room_data.get("type", "")) == "elite" and rng.randf() < 0.4:
+		var relic_id: String = RunState.roll_relic_choice()
+		if relic_id != "":
+			RunState.add_relic(relic_id)
+
+func _grant_item() -> void:
+	var item_id: String = RunState.roll_item_choice()
+	RunState.add_item(item_id)
 
 func _spawn_enemies() -> void:
 	var count: int = int(room_data.get("enemy_count", 0))
@@ -290,6 +305,9 @@ func _on_chest_touch(body: Node) -> void:
 	Combat.add_souls(40)
 	UIManager.add_souls(40)
 	body.heal(10.0)
+	_grant_item()
+	if rng.randf() < 0.2:
+		RunState.add_relic(RunState.roll_relic_choice())
 	if chest_sprite:
 		chest_sprite.modulate = Color(0.55, 0.5, 0.45, 1.0)
 	var host = get_tree().current_scene
@@ -408,6 +426,9 @@ func _on_cursed_touch(body: Node) -> void:
 	interaction_done = true
 	Combat.add_souls(25)
 	UIManager.add_souls(25)
+	_grant_item()
+	if rng.randf() < 0.3:
+		RunState.add_relic(RunState.roll_relic_choice())
 	if chest_sprite:
 		chest_sprite.modulate = Color(0.45, 0.3, 0.3, 1.0)
 	var host = get_tree().current_scene

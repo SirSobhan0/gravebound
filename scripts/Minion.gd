@@ -14,10 +14,13 @@ var display_name: String = ""
 var tint: Color = Color(1, 1, 1, 1)
 var follow_target: Node = null
 var name_label: Label = null
+var sprite_path: String = ""
+var bob: float = 0.0
 
 func _ready() -> void:
 	add_to_group("minion")
 	if is_party:
+		remove_from_group("minion")
 		add_to_group("party")
 	collision_layer = 4
 	collision_mask = 2 | 8
@@ -50,10 +53,13 @@ func configure_party(member: Dictionary) -> void:
 	display_name = str(member.get("name", "Ally"))
 	kind = str(member.get("klass", "Ally"))
 	tint = member.get("tint", Color(1, 1, 1, 1))
+	sprite_path = str(member.get("sprite", ""))
 	max_health = float(member.get("hp", 60.0))
 	health = max_health
 	damage = float(member.get("dmg", 10.0))
 	speed = float(member.get("speed", 130.0))
+	if is_in_group("minion"):
+		remove_from_group("minion")
 	if not is_in_group("party"):
 		add_to_group("party")
 	_apply_sprite()
@@ -87,7 +93,7 @@ func _apply_sprite() -> void:
 		return
 	var path := "res://assets/minion_skeleton.png"
 	if is_party:
-		path = "res://assets/human.png"
+		path = sprite_path if sprite_path != "" and ResourceLoader.exists(sprite_path) else "res://assets/human.png"
 	elif kind == "Bone Archer":
 		path = "res://assets/minion_archer.png"
 	if ResourceLoader.exists(path):
@@ -102,6 +108,9 @@ func _apply_sprite() -> void:
 
 func _physics_process(delta: float) -> void:
 	attack_timer = maxf(0.0, attack_timer - delta)
+	bob += delta * 5.0
+	if sprite:
+		sprite.position.y = sin(bob) * 1.2
 	var target = _find_target()
 	if target == null:
 		_follow_leader(delta)

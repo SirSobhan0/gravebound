@@ -19,9 +19,9 @@ func _ready() -> void:
 	for id in RunState.SKILLS.keys():
 		var school: String = str(RunState.SKILLS[id].get("school", ""))
 		schools[school] = int(schools.get(school, 0)) + 1
-	if schools.size() != 7:
-		failures.append("school count %d (expected 7)" % schools.size())
-	for school in ["bone", "blood", "iron", "ember", "shadow", "hunt", "holy"]:
+	if schools.size() != 8:
+		failures.append("school count %d (expected 8)" % schools.size())
+	for school in ["bone", "blood", "iron", "ember", "shadow", "hunt", "holy", "ring"]:
 		if int(schools.get(school, 0)) < 5:
 			failures.append("school %s only has %d skills" % [school, int(schools.get(school, 0))])
 
@@ -114,7 +114,7 @@ func _ready() -> void:
 	RunState.set_bearer("knight")
 	RunState.reset()
 	RunState.build_party(3)
-	if RunState.alive_party().size() != 2:
+	if RunState.alive_party().size() != 1:
 		failures.append("party roster wrong: %d" % RunState.alive_party().size())
 	RoomGenerator.next_floor_index = 2
 	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(2, 4242)
@@ -123,8 +123,8 @@ func _ready() -> void:
 	await tree.physics_frame
 	await tree.process_frame
 	var party_nodes = get_tree().get_nodes_in_group("party")
-	if party_nodes.size() != 2:
-		failures.append("floor spawned %d companions (expected 2)" % party_nodes.size())
+	if party_nodes.size() != 1:
+		failures.append("floor spawned %d companions (expected 1)" % party_nodes.size())
 	for ally in party_nodes:
 		if ally.sprite == null or ally.sprite.texture == null:
 			failures.append("party sprite missing")
@@ -133,7 +133,7 @@ func _ready() -> void:
 		var victim = party_nodes[0]
 		victim.take_damage(9999.0, "enemy")
 		await tree.process_frame
-		if RunState.alive_party().size() != 1:
+		if RunState.alive_party().size() != 0:
 			failures.append("party death not recorded: %d alive" % RunState.alive_party().size())
 	floor_node.queue_free()
 	await tree.process_frame

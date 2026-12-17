@@ -7,6 +7,7 @@ extends Node
 signal ring_leveled(level: int)
 signal skills_changed
 signal boons_changed
+signal party_changed
 
 const RARITY_WEIGHTS := {"common": 60, "rare": 30, "epic": 10}
 const RARITY_COLORS := {
@@ -17,16 +18,17 @@ const RARITY_COLORS := {
 
 # --- The Ring -----------------------------------------------------------------
 
-const RING_MAX_LEVEL := 10
+const RING_MAX_LEVEL := 30
 const RING_XP_PER_KILL := 10
 const RING_XP_BASE := 20
-const RING_XP_STEP := 14
+const RING_XP_STEP := 18
 const SKILL_SLOTS_BY_LEVEL := [1, 2, 4, 6]   # ring level -> usable skill slots
-const BOON_PICK_LEVELS := [3, 5, 8]          # ring level -> free boon draft
-const RING_HP_PER_LEVEL := 4.0
-const RING_ATTACK_PER_LEVEL := 1.0
-const RING_SPELL_PER_LEVEL := 0.02
+const BOON_PICK_LEVELS := [3, 5, 8, 12, 16, 20, 24, 28]  # ring level -> free boon draft
+const RING_HP_PER_LEVEL := 5.0
+const RING_ATTACK_PER_LEVEL := 1.5
+const RING_SPELL_PER_LEVEL := 0.03
 const MAX_SKILL_SLOTS := 4
+const PARTY_BASE_MAX := 3
 
 # --- Boons --------------------------------------------------------------------
 
@@ -57,6 +59,7 @@ const BOONS := {
 	"undying": {"name": "Undying", "desc": "Once per floor, survive a killing blow with 1 HP.", "rarity": "epic", "max": 1},
 	"minion_lord": {"name": "Minion Lord", "desc": "Raised minions deal +30% damage and have +20% HP per stack.", "rarity": "rare", "max": 2},
 	"haste": {"name": "Haste", "desc": "+8% move speed and faster attacks per stack.", "rarity": "common", "max": 3},
+	"grave_binding": {"name": "Grave Binding", "desc": "Kills have a 15% chance to raise the dead into your permanent party.", "rarity": "epic", "max": 1},
 }
 
 # --- Bearers (mortals the Ring wears) -----------------------------------------
@@ -118,9 +121,27 @@ const BEARERS := {
 		"hp": -10.0, "attack": 2.0, "move": 1.1, "spell": 1.0,
 		"attack_cd": 0.85, "crit": 0.1, "blink": 1.1, "damage_taken": 1.0,
 	},
+	"necromancer": {
+		"name": "The Necromancer", "title": "Bone-Weaver", "school": "bone", "start_skill": "raise_skeleton",
+		"desc": "+10 max HP, +10% skill power. Begins with a risen servant and keeps a larger party.",
+		"hp": 10.0, "attack": -2.0, "move": 1.0, "spell": 1.1,
+		"attack_cd": 1.0, "crit": 0.0, "blink": 1.0, "damage_taken": 1.0, "party": 1,
+	},
+	"sorcerer": {
+		"name": "The Sorcerer", "title": "Starbound", "school": "ember", "start_skill": "firestorm",
+		"desc": "+20% skill power, +20 max HP, -10% move speed.",
+		"hp": 20.0, "attack": -2.0, "move": 0.9, "spell": 1.2,
+		"attack_cd": 1.0, "crit": 0.02, "blink": 1.0, "damage_taken": 0.98,
+	},
+	"berserker": {
+		"name": "The Berserker", "title": "Red-Handed", "school": "iron", "start_skill": "war_hammer",
+		"desc": "+20 max HP, +5 attack, +6% crit, swings 15% slower.",
+		"hp": 20.0, "attack": 5.0, "move": 1.02, "spell": 1.0,
+		"attack_cd": 1.15, "crit": 0.06, "blink": 1.0, "damage_taken": 0.93,
+	},
 }
 
-const BEARER_ORDER := ["lich", "knight", "pyromancer", "rogue", "ranger", "cleric", "barbarian", "wretch", "duelist"]
+const BEARER_ORDER := ["lich", "knight", "pyromancer", "rogue", "ranger", "cleric", "barbarian", "wretch", "duelist", "necromancer", "sorcerer", "berserker"]
 
 # --- Skills -------------------------------------------------------------------
 # `effect` decides how Player casts it:
@@ -137,6 +158,7 @@ const SCHOOL_NAMES := {
 	"shadow": "Shadow",
 	"hunt": "Hunt",
 	"holy": "Holy",
+	"ring": "Ring",
 }
 
 const SKILLS := {
@@ -194,7 +216,49 @@ const SKILLS := {
 	"nightfall": {"name": "Nightfall", "school": "shadow", "tier": 2, "effect": "rend", "mult": 3.4, "range": 300.0, "heal": 0.15, "cd": 7.0, "icon": "res://assets/icon_rend.png", "desc": "Strikes the nearest foe for 340%, healing 15%. Apex skill."},
 	"volley_of_fangs": {"name": "Volley of Fangs", "school": "hunt", "tier": 2, "effect": "bolt", "mult": 0.9, "count": 5, "spread": 0.42, "speed": 820.0, "cd": 5.0, "icon": "res://assets/icon_volley.png", "desc": "Five piercing arrows in a wide fan. Apex skill."},
 	"rapture": {"name": "Rapture", "school": "holy", "tier": 2, "effect": "nova", "mult": 2.2, "radius": 200.0, "heal": 25.0, "cd": 9.0, "icon": "res://assets/icon_siphon.png", "desc": "Light erupts: 220% in 200 range, heals 25. Apex skill."},
+	# --- ring spells: the Ring's own necromancy, drafted once the Ring reaches level 6 ---
+	"bind_dead": {"name": "Bind the Dead", "school": "ring", "tier": 2, "effect": "bind", "cd": 20.0, "icon": "res://assets/icon_raise.png", "desc": "Ring spell. Binds your nearest risen minion into your permanent party — it walks with you across floors."},
+	"harvest_souls": {"name": "Harvest Souls", "school": "ring", "tier": 2, "effect": "nova", "mult": 1.2, "radius": 220.0, "leech": 0.5, "cd": 9.0, "icon": "res://assets/icon_drain.png", "desc": "Ring spell. Drains 120% from all nearby foes and heals 50% of it."},
+	"ring_pulse": {"name": "Ring Pulse", "school": "ring", "tier": 2, "effect": "nova", "mult": 1.0, "radius": 300.0, "cd": 10.0, "icon": "res://assets/icon_nova.png", "desc": "Ring spell. A shockwave of Ring light hits everything within 300 for 100%."},
+	"death_gate": {"name": "Death Gate", "school": "ring", "tier": 2, "effect": "rend", "mult": 4.0, "range": 320.0, "heal": 0.2, "cd": 8.0, "icon": "res://assets/icon_rend.png", "desc": "Ring spell. Tears the nearest foe for 400% and heals 20%."},
+	"soul_chains": {"name": "Soul Chains", "school": "ring", "tier": 2, "effect": "bolt", "mult": 1.0, "count": 3, "spread": 0.6, "speed": 700.0, "pierce": true, "cd": 5.0, "icon": "res://assets/icon_lance.png", "desc": "Ring spell. Three piercing chains fan out, 100% each."},
 }
+
+# --- Relics: unique run-long artifacts (no stacks, no rarity rolls) ------------
+
+const RELICS := {
+	"ashen_heart": {"name": "Ashen Heart", "desc": "+40 maximum health."},
+	"grave_lens": {"name": "Grave Lens", "desc": "+20% skill damage."},
+	"soul_anchor": {"name": "Soul Anchor", "desc": "+30% souls from kills."},
+	"iron_ring": {"name": "Iron Ring", "desc": "Take 10% less damage."},
+	"blood_vial": {"name": "Blood Vial", "desc": "Every kill restores 2 health."},
+	"swift_iron": {"name": "Swift Iron", "desc": "+10% movement speed."},
+	"bone_crown": {"name": "Bone Crown", "desc": "+10% critical strike chance."},
+	"ring_attunement": {"name": "Ring Attunement", "desc": "+50% Ring experience."},
+	"legion_seal": {"name": "Legion Seal", "desc": "+1 maximum raised minion."},
+	"echoing_ring": {"name": "Echoing Ring", "desc": "+15% chance a skill ignores its cooldown."},
+	"hollow_heart": {"name": "Hollow Heart", "desc": "Steal 15% of melee damage as health."},
+	"death_march": {"name": "Death March", "desc": "+1 maximum party member."},
+	"cinder_ward": {"name": "Cinder Ward", "desc": "Enemies that touch you take 12 damage."},
+	"soul_lantern": {"name": "Soul Lantern", "desc": "Regenerate 1% of max health per second."},
+	"ring_of_ruin": {"name": "Ring of Ruin", "desc": "+25% damage dealt."},
+	"quiet_step": {"name": "Quiet Step", "desc": "-15% blink cooldown."},
+}
+
+const RELIC_IDS := ["ashen_heart", "grave_lens", "soul_anchor", "iron_ring", "blood_vial", "swift_iron", "bone_crown", "ring_attunement", "legion_seal", "echoing_ring", "hollow_heart", "death_march", "cinder_ward", "soul_lantern", "ring_of_ruin", "quiet_step"]
+
+# --- Items: one-use consumables (press G / left stick click) -------------------
+
+const ITEMS := {
+	"health_flask": {"name": "Health Flask", "desc": "Restores 40% of your maximum health.", "icon": "res://assets/icon_heart.png"},
+	"soul_bomb": {"name": "Soul Bomb", "desc": "Deals 70 damage to every enemy in the room.", "icon": "res://assets/icon_nova.png"},
+	"bone_charm": {"name": "Bone Charm", "desc": "Raises two minions for free.", "icon": "res://assets/icon_raise.png"},
+	"ring_shard": {"name": "Ring Shard", "desc": "Grants 80 Ring experience.", "icon": "res://assets/icon_essence.png"},
+	"grave_ward": {"name": "Grave Ward", "desc": "Grants 2.5 seconds of invulnerability.", "icon": "res://assets/icon_dash.png"},
+}
+
+const ITEM_IDS := ["health_flask", "soul_bomb", "bone_charm", "ring_shard", "grave_ward"]
+const MAX_ITEMS := 3
 
 const COMPANION_POOL := [
 	{"name": "Sera the Ash", "klass": "Knight", "hp": 80.0, "dmg": 12.0, "speed": 120.0, "tint": Color(0.85, 0.78, 0.6)},
@@ -243,6 +307,11 @@ var blink_shock: float = 0.0
 var revives_left: int = 0
 var minion_dmg_mult: float = 1.0
 var minion_hp_mult: float = 1.0
+var relics: Array[String] = []
+var items: Array[String] = []
+var party_max: int = PARTY_BASE_MAX
+var raise_chance: float = 0.0
+var regen_per_sec: float = 0.0
 
 # --- Floor omens ---------------------------------------------------------------
 
@@ -307,6 +376,11 @@ func reset() -> void:
 	revives_left = 0
 	minion_dmg_mult = 1.0
 	minion_hp_mult = 1.0
+	relics.clear()
+	items.clear()
+	party_max = PARTY_BASE_MAX
+	raise_chance = 0.0
+	regen_per_sec = 0.0
 	_apply_bearer()
 	var start: String = str(bearer_data().get("start_skill", "bone_bolt"))
 	if SKILLS.has(start):
@@ -323,6 +397,7 @@ func _apply_bearer() -> void:
 	crit_bonus += float(b.get("crit", 0.0))
 	blink_mult *= float(b.get("blink", 1.0))
 	damage_taken_mult *= float(b.get("damage_taken", 1.0))
+	party_max += int(b.get("party", 0))
 
 func set_bearer(id: String) -> bool:
 	if not BEARERS.has(id):
@@ -350,6 +425,43 @@ func bearer_school() -> String:
 
 func bearer_data() -> Dictionary:
 	return BEARERS.get(bearer_id, BEARERS["lich"])
+
+func bearer_sprite() -> String:
+	var path: String = "res://assets/class_%s.png" % bearer_id
+	if ResourceLoader.exists(path):
+		return path
+	return "res://assets/human.png"
+
+func school_color(school: String = "") -> Color:
+	var s: String = school if school != "" else bearer_school()
+	match s:
+		"bone":
+			return Color(0.85, 0.95, 1.0)
+		"blood":
+			return Color(1.0, 0.35, 0.45)
+		"iron":
+			return Color(0.8, 0.85, 1.0)
+		"ember":
+			return Color(1.0, 0.55, 0.2)
+		"shadow":
+			return Color(0.6, 0.4, 1.0)
+		"hunt":
+			return Color(0.7, 0.95, 0.6)
+		"holy":
+			return Color(1.0, 0.95, 0.6)
+		"ring":
+			return Color(1.0, 0.8, 0.4)
+	return Color(0.7, 0.7, 1.0)
+
+func attack_style() -> String:
+	match bearer_id:
+		"knight", "barbarian", "berserker":
+			return "heavy"
+		"rogue", "duelist", "ranger":
+			return "quick"
+		"pyromancer", "sorcerer", "wretch", "cleric", "necromancer", "lich":
+			return "arcane"
+	return "steady"
 
 func school_name(school: String = "") -> String:
 	var s: String = school if school != "" else bearer_school()
@@ -454,9 +566,13 @@ func available_skill_ids() -> Array:
 	var school: String = bearer_school()
 	var max_tier: int = 2 if ring_level >= 6 else 1
 	for id in SKILLS.keys():
-		if str(SKILLS[id].get("school", "")) == school and not skills.has(str(id)):
-			if int(SKILLS[id].get("tier", 1)) <= max_tier:
-				out.append(id)
+		var sk_school: String = str(SKILLS[id].get("school", ""))
+		if sk_school != school and sk_school != "ring":
+			continue
+		if sk_school == "ring" and ring_level < 6:
+			continue
+		if not skills.has(str(id)) and int(SKILLS[id].get("tier", 1)) <= max_tier:
+			out.append(id)
 	return out
 
 func roll_skill_choices(count: int) -> Array:
@@ -583,6 +699,8 @@ func add_boon(id: String) -> bool:
 		"haste":
 			move_mult += 0.08
 			attack_cd_mult = maxf(0.5, attack_cd_mult * 0.94)
+		"grave_binding":
+			raise_chance += 0.15
 	boons_changed.emit()
 	return true
 
@@ -609,19 +727,23 @@ func roll_boon_choices(count: int) -> Array:
 
 func build_party(start_floor: int) -> void:
 	party.clear()
-	var count: int = mini(maxi(start_floor - 1, 0), 2)
+	var count: int = party_size_for_floor(start_floor) + int(bearer_data().get("party", 0))
 	if count <= 0:
 		return
 	var pool: Array = COMPANION_POOL.duplicate(true)
 	for i in range(count):
-		if pool.is_empty():
+		if pool.is_empty() or party.size() >= party_max:
 			break
 		var pick: int = randi_range(0, pool.size() - 1)
 		var member: Dictionary = pool[pick]
 		pool.remove_at(pick)
 		member["alive"] = true
+		member["source"] = "companion"
 		member["index"] = party.size()
 		party.append(member)
+
+func party_size_for_floor(floor_index: int) -> int:
+	return 1 + mini(int(floor_index / 25), 2)
 
 func alive_party() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -633,6 +755,144 @@ func alive_party() -> Array[Dictionary]:
 func party_member_died(index: int) -> void:
 	if index >= 0 and index < party.size():
 		party[index]["alive"] = false
+	party_changed.emit()
 
 func party_size() -> int:
 	return alive_party().size()
+
+func add_party_member(member: Dictionary) -> bool:
+	if party.size() >= party_max:
+		return false
+	var m: Dictionary = member.duplicate(true)
+	m["alive"] = true
+	m["index"] = party.size()
+	if not m.has("source"):
+		m["source"] = "raised"
+	party.append(m)
+	party_changed.emit()
+	return true
+
+# Chance (Grave Binding boon) for a defeated enemy to join the party as a risen ally.
+func try_raise_dead(enemy_name: String, hp: float, dmg: float, speed: float, tint: Color) -> bool:
+	if raise_chance <= 0.0:
+		return false
+	if party.size() >= party_max:
+		return false
+	if randf() > raise_chance:
+		return false
+	var member := {
+		"name": "Risen " + enemy_name,
+		"klass": "Risen",
+		"hp": maxf(30.0, hp * 0.6),
+		"dmg": maxf(6.0, dmg * 0.7),
+		"speed": speed,
+		"tint": tint.lerp(Color(0.55, 0.75, 0.55, 1.0), 0.5),
+		"source": "raised",
+		"sprite": RoomGenerator.enemy_sprite(enemy_name),
+	}
+	return add_party_member(member)
+
+# Used by the "Bind the Dead" Ring spell.
+func bind_minion_member(kind: String, hp: float, dmg: float, speed: float, tint: Color) -> bool:
+	var member := {
+		"name": "Bound " + kind,
+		"klass": kind,
+		"hp": maxf(45.0, hp),
+		"dmg": maxf(8.0, dmg),
+		"speed": speed,
+		"tint": tint.lerp(Color(0.6, 0.8, 0.6, 1.0), 0.4),
+		"source": "bound",
+	}
+	return add_party_member(member)
+
+# --- Relics --------------------------------------------------------------------
+
+func relic_data(id: String) -> Dictionary:
+	if RELICS.has(id):
+		return RELICS[id]
+	return {}
+
+func has_relic(id: String) -> bool:
+	return relics.has(id)
+
+func add_relic(id: String) -> bool:
+	if not RELICS.has(id) or relics.has(id):
+		return false
+	relics.append(id)
+	match id:
+		"ashen_heart":
+			max_hp_bonus += 40.0
+		"grave_lens":
+			spell_mult += 0.2
+		"soul_anchor":
+			souls_mult += 0.3
+		"iron_ring":
+			damage_taken_mult = maxf(0.4, damage_taken_mult * 0.9)
+		"blood_vial":
+			kill_heal += 2.0
+		"swift_iron":
+			move_mult += 0.1
+		"bone_crown":
+			crit_bonus += 0.1
+		"ring_attunement":
+			ring_xp_mult += 0.5
+		"legion_seal":
+			minion_cap += 1
+		"echoing_ring":
+			arcane_echo_chance += 0.15
+		"hollow_heart":
+			lifesteal += 0.15
+		"death_march":
+			party_max += 1
+		"cinder_ward":
+			thorns += 12.0
+		"soul_lantern":
+			regen_per_sec += 0.01
+		"ring_of_ruin":
+			damage_dealt_mult += 0.25
+		"quiet_step":
+			dash_cd_mult = maxf(0.4, dash_cd_mult * 0.85)
+	boons_changed.emit()
+	return true
+
+func roll_relic_choice() -> String:
+	var pool: Array = []
+	for id in RELIC_IDS:
+		if not relics.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		return ""
+	return str(pool[randi_range(0, pool.size() - 1)])
+
+# --- Items ---------------------------------------------------------------------
+
+func item_data(id: String) -> Dictionary:
+	if ITEMS.has(id):
+		return ITEMS[id]
+	return {}
+
+func item_name(id: String) -> String:
+	return str(item_data(id).get("name", id))
+
+func item_icon(id: String) -> String:
+	return str(item_data(id).get("icon", "res://assets/icon_heart.png"))
+
+func add_item(id: String) -> bool:
+	if not ITEMS.has(id):
+		return false
+	if items.size() >= MAX_ITEMS:
+		return false
+	items.append(id)
+	boons_changed.emit()
+	return true
+
+func consume_item(id: String) -> bool:
+	var idx: int = items.find(id)
+	if idx < 0:
+		return false
+	items.remove_at(idx)
+	boons_changed.emit()
+	return true
+
+func roll_item_choice() -> String:
+	return str(ITEM_IDS[randi_range(0, ITEM_IDS.size() - 1)])

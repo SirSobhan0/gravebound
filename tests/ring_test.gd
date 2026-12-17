@@ -21,7 +21,7 @@ func _ready() -> void:
 	SaveManager.load_game()
 	if SaveManager.ring_floor != 2:
 		failures.append("ring floor not persisted: %d" % SaveManager.ring_floor)
-	SaveManager.remember_ring_floor(9)
+	SaveManager.remember_ring_floor(SaveManager.RING_MAX_FLOOR + 1)
 	if SaveManager.ring_floor != SaveManager.RING_MAX_FLOOR:
 		failures.append("ring floor not clamped: %d" % SaveManager.ring_floor)
 
