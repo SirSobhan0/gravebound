@@ -22,13 +22,14 @@ const RING_MAX_LEVEL := 30
 const RING_XP_PER_KILL := 10
 const RING_XP_BASE := 20
 const RING_XP_STEP := 18
-const SKILL_SLOTS_BY_LEVEL := [1, 2, 4, 6]   # ring level -> usable skill slots
+const SKILL_SLOTS_BY_LEVEL := [1, 2, 4, 6, 8, 10, 12, 14]   # ring level -> slot thresholds
 const BOON_PICK_LEVELS := [3, 5, 8, 12, 16, 20, 24, 28]  # ring level -> free boon draft
 const RING_HP_PER_LEVEL := 5.0
 const RING_ATTACK_PER_LEVEL := 1.5
 const RING_SPELL_PER_LEVEL := 0.03
-const MAX_SKILL_SLOTS := 4
-const PARTY_BASE_MAX := 3
+const MAX_SKILL_SLOTS := 6
+const PARTY_BASE_MAX := 5
+const SKILL_MAX_LEVEL := 3
 
 # --- Boons --------------------------------------------------------------------
 
@@ -119,25 +120,25 @@ const BEARERS := {
 		"name": "The Duelist", "title": "Quickblade", "school": "shadow", "start_skill": "umbral_rend",
 		"desc": "-10 max HP. +10% move speed, +10% crit, fast strikes.",
 		"hp": -10.0, "attack": 2.0, "move": 1.1, "spell": 1.0,
-		"attack_cd": 0.85, "crit": 0.1, "blink": 1.1, "damage_taken": 1.0,
+		"attack_cd": 0.85, "crit": 0.1, "blink": 1.1, "damage_taken": 1.0, "slots": 1,
 	},
 	"necromancer": {
 		"name": "The Necromancer", "title": "Bone-Weaver", "school": "bone", "start_skill": "raise_skeleton",
-		"desc": "+10 max HP, +10% skill power. Begins with a risen servant and keeps a larger party.",
+		"desc": "+10 max HP, +10% skill power, one extra skill slot. Begins with a risen servant and a larger party.",
 		"hp": 10.0, "attack": -2.0, "move": 1.0, "spell": 1.1,
-		"attack_cd": 1.0, "crit": 0.0, "blink": 1.0, "damage_taken": 1.0, "party": 1,
+		"attack_cd": 1.0, "crit": 0.0, "blink": 1.0, "damage_taken": 1.0, "party": 1, "slots": 1,
 	},
 	"sorcerer": {
 		"name": "The Sorcerer", "title": "Starbound", "school": "ember", "start_skill": "firestorm",
-		"desc": "+20% skill power, +20 max HP, -10% move speed.",
+		"desc": "+20% skill power, +20 max HP, one extra skill slot, -10% move speed.",
 		"hp": 20.0, "attack": -2.0, "move": 0.9, "spell": 1.2,
-		"attack_cd": 1.0, "crit": 0.02, "blink": 1.0, "damage_taken": 0.98,
+		"attack_cd": 1.0, "crit": 0.02, "blink": 1.0, "damage_taken": 0.98, "slots": 1,
 	},
 	"berserker": {
 		"name": "The Berserker", "title": "Red-Handed", "school": "iron", "start_skill": "war_hammer",
-		"desc": "+20 max HP, +5 attack, +6% crit, swings 15% slower.",
+		"desc": "+20 max HP, +5 attack, +6% crit, swings 15% slower. One fewer skill slot.",
 		"hp": 20.0, "attack": 5.0, "move": 1.02, "spell": 1.0,
-		"attack_cd": 1.15, "crit": 0.06, "blink": 1.0, "damage_taken": 0.93,
+		"attack_cd": 1.15, "crit": 0.06, "blink": 1.0, "damage_taken": 0.93, "slots": -1,
 	},
 }
 
@@ -216,6 +217,14 @@ const SKILLS := {
 	"nightfall": {"name": "Nightfall", "school": "shadow", "tier": 2, "effect": "rend", "mult": 3.4, "range": 300.0, "heal": 0.15, "cd": 7.0, "icon": "res://assets/icon_rend.png", "desc": "Strikes the nearest foe for 340%, healing 15%. Apex skill."},
 	"volley_of_fangs": {"name": "Volley of Fangs", "school": "hunt", "tier": 2, "effect": "bolt", "mult": 0.9, "count": 5, "spread": 0.42, "speed": 820.0, "cd": 5.0, "icon": "res://assets/icon_volley.png", "desc": "Five piercing arrows in a wide fan. Apex skill."},
 	"rapture": {"name": "Rapture", "school": "holy", "tier": 2, "effect": "nova", "mult": 2.2, "radius": 200.0, "heal": 25.0, "cd": 9.0, "icon": "res://assets/icon_siphon.png", "desc": "Light erupts: 220% in 200 range, heals 25. Apex skill."},
+	# --- second-wave school spells (v1.5) ---
+	"grave_tide": {"name": "Grave Tide", "school": "bone", "tier": 1, "effect": "nova", "mult": 1.0, "radius": 185.0, "leech": 0.25, "cd": 8.0, "icon": "res://assets/icon_nova.png", "desc": "A tide of bone chips: 100% in 185 range, heals 25% of it."},
+	"blood_pact": {"name": "Blood Pact", "school": "blood", "tier": 1, "effect": "nova", "mult": 1.35, "radius": 155.0, "leech": 0.35, "cd": 7.0, "icon": "res://assets/icon_drain.png", "desc": "Spend your own blood: 135% around you, heal 35% of the damage."},
+	"iron_bulwark": {"name": "Iron Bulwark", "school": "iron", "tier": 1, "effect": "nova", "mult": 0.7, "radius": 170.0, "heal": 22.0, "cd": 9.0, "icon": "res://assets/icon_host.png", "desc": "Slam the ground: 70% around you and heal 22."},
+	"cinder_lance": {"name": "Cinder Lance", "school": "ember", "tier": 1, "effect": "bolt", "mult": 1.7, "pierce": true, "speed": 720.0, "cd": 4.0, "icon": "res://assets/icon_lance.png", "desc": "A piercing spear of fire for 170%."},
+	"night_terrors": {"name": "Night Terrors", "school": "shadow", "tier": 1, "effect": "bolt", "mult": 0.75, "count": 3, "spread": 0.5, "cd": 4.5, "icon": "res://assets/icon_scattershot.png", "desc": "Three shadow darts in a fan, 75% each."},
+	"hunters_volley": {"name": "Hunter's Volley", "school": "hunt", "tier": 1, "effect": "bolt", "mult": 0.7, "count": 4, "spread": 0.44, "cd": 4.5, "icon": "res://assets/icon_volley.png", "desc": "Four arrows fan out, 70% each."},
+	"blessed_ground": {"name": "Blessed Ground", "school": "holy", "tier": 1, "effect": "nova", "mult": 0.6, "radius": 190.0, "heal": 30.0, "cd": 10.0, "icon": "res://assets/icon_heart.png", "desc": "Consecrate the ground: 60% around you and heal 30."},
 	# --- ring spells: the Ring's own necromancy, drafted once the Ring reaches level 6 ---
 	"bind_dead": {"name": "Bind the Dead", "school": "ring", "tier": 2, "effect": "bind", "cd": 20.0, "icon": "res://assets/icon_raise.png", "desc": "Ring spell. Binds your nearest risen minion into your permanent party — it walks with you across floors."},
 	"harvest_souls": {"name": "Harvest Souls", "school": "ring", "tier": 2, "effect": "nova", "mult": 1.2, "radius": 220.0, "leech": 0.5, "cd": 9.0, "icon": "res://assets/icon_drain.png", "desc": "Ring spell. Drains 120% from all nearby foes and heals 50% of it."},
@@ -265,6 +274,10 @@ const COMPANION_POOL := [
 	{"name": "Vell the Quick", "klass": "Rogue", "hp": 55.0, "dmg": 10.0, "speed": 160.0, "tint": Color(0.6, 0.85, 0.75)},
 	{"name": "Brother Otho", "klass": "Cleric", "hp": 65.0, "dmg": 8.0, "speed": 115.0, "tint": Color(0.95, 0.9, 0.7)},
 	{"name": "Mira Cinder", "klass": "Pyromancer", "hp": 50.0, "dmg": 14.0, "speed": 130.0, "tint": Color(0.95, 0.55, 0.4)},
+	{"name": "Kael the Wild", "klass": "Ranger", "hp": 60.0, "dmg": 11.0, "speed": 145.0, "tint": Color(0.65, 0.9, 0.55)},
+	{"name": "Brann Stonefist", "klass": "Barbarian", "hp": 95.0, "dmg": 13.0, "speed": 110.0, "tint": Color(0.9, 0.6, 0.45)},
+	{"name": "Sable Ash", "klass": "Sorcerer", "hp": 52.0, "dmg": 15.0, "speed": 125.0, "tint": Color(0.7, 0.6, 1.0)},
+	{"name": "Corvin the Pale", "klass": "Wretch", "hp": 58.0, "dmg": 12.0, "speed": 135.0, "tint": Color(0.8, 0.85, 0.8)},
 ]
 
 var bearer_id: String = "lich"
@@ -297,6 +310,14 @@ var ring_xp_mult: float = 1.0
 
 var ring_level: int = 1
 var ring_xp: int = 0
+var born_slots: int = 1
+var slot_bonus: int = 0
+var skill_levels: Dictionary = {}
+var mutation_chance: float = 0.22
+var heavy_mutation_chance: float = 0.05
+var party_mutation_chance: float = 0.18
+var debug_force_slots: int = -1
+var debug_open_slots: int = -1
 var pending_skill_picks: int = 0
 var pending_boon_picks: int = 0
 var party: Array[Dictionary] = []
@@ -381,11 +402,46 @@ func reset() -> void:
 	party_max = PARTY_BASE_MAX
 	raise_chance = 0.0
 	regen_per_sec = 0.0
+	skill_levels.clear()
 	_apply_bearer()
+	_roll_capacity()
 	var start: String = str(bearer_data().get("start_skill", "bone_bolt"))
 	if SKILLS.has(start):
 		skills.append(start)
+		skill_levels[start] = 1
+	var extra: int = maxi(0, mini(1 + slot_bonus, born_slots) - 1)
+	for i in range(extra):
+		var pool: Array = available_skill_ids()
+		if pool.is_empty():
+			break
+		var pick: String = str(pool[randi_range(0, pool.size() - 1)])
+		skills.append(pick)
+		skill_levels[pick] = 1
 	skills_changed.emit()
+
+# The Ring cannot raise a mortal past the gift they were born with: each bearer
+# arrives with a floor-scaled norm of skill slots, a class tendency, and a small
+# chance of mutation (+1, rarely +2 slots and that many extra starting skills).
+func _roll_capacity() -> void:
+	if debug_force_slots >= 0:
+		born_slots = clampi(debug_force_slots, 1, MAX_SKILL_SLOTS)
+		slot_bonus = 0
+		return
+	slot_bonus = 0
+	var roll: float = randf()
+	if roll < heavy_mutation_chance:
+		slot_bonus = 2
+	elif roll < heavy_mutation_chance + mutation_chance:
+		slot_bonus = 1
+	var norm: int = 1 + int(clampi(pending_start_floor, 1, RoomGenerator.FLOOR_COUNT) / 20)
+	var cls: int = int(bearer_data().get("slots", 0))
+	born_slots = clampi(norm + cls + slot_bonus, 1, MAX_SKILL_SLOTS)
+
+func is_mutated() -> bool:
+	return slot_bonus > 0
+
+func slot_norm(floor_index: int) -> int:
+	return 1 + int(clampi(floor_index, 1, RoomGenerator.FLOOR_COUNT) / 20)
 
 func _apply_bearer() -> void:
 	var b: Dictionary = BEARERS.get(bearer_id, BEARERS["lich"])
@@ -493,18 +549,29 @@ func _apply_level_gain(level: int) -> void:
 	max_hp_bonus += RING_HP_PER_LEVEL
 	attack_flat += RING_ATTACK_PER_LEVEL
 	spell_mult += RING_SPELL_PER_LEVEL
-	if SKILL_SLOTS_BY_LEVEL.has(level):
+	if _usable_slots(level) > _usable_slots(level - 1):
 		pending_skill_picks += 1
 	if BOON_PICK_LEVELS.has(level):
 		pending_boon_picks += 1
 	ring_leveled.emit(level)
 
-func skill_slot_count() -> int:
+func _ring_slots_at(level: int) -> int:
 	var count: int = 0
 	for lv in SKILL_SLOTS_BY_LEVEL:
-		if ring_level >= int(lv):
+		if level >= int(lv):
 			count += 1
-	return mini(count, MAX_SKILL_SLOTS)
+	return count
+
+func _usable_slots(level: int) -> int:
+	if debug_open_slots >= 0:
+		return clampi(debug_open_slots, 1, MAX_SKILL_SLOTS)
+	return clampi(_ring_slots_at(level) + slot_bonus, 1, born_slots)
+
+func skill_slot_count() -> int:
+	return _usable_slots(ring_level)
+
+func slot_cap() -> int:
+	return born_slots
 
 func form_stage() -> int:
 	if ring_level >= 7:
@@ -548,11 +615,39 @@ func skill_school(id: String) -> String:
 	return str(skill_data(id).get("school", "bone"))
 
 func learn_skill(id: String) -> bool:
-	if not SKILLS.has(id) or skills.has(id):
+	if not SKILLS.has(id):
 		return false
-	if skills.size() >= MAX_SKILL_SLOTS:
+	if skills.has(id):
+		return upgrade_skill(id)
+	if skills.size() >= MAX_SKILL_SLOTS or skills.size() >= skill_slot_count():
 		return false
 	skills.append(id)
+	skill_levels[id] = 1
+	skills_changed.emit()
+	return true
+
+# Skill levels: drafting a skill you already know refines it (max level 3):
+# +30% power per level, -8% cooldown per level, +1 projectile at levels 2 and 3.
+func skill_level(id: String) -> int:
+	return int(skill_levels.get(id, 1))
+
+func skill_power(id: String) -> float:
+	return 1.0 + 0.3 * float(maxi(0, skill_level(id) - 1))
+
+func skill_cd_now(id: String) -> float:
+	var lv: int = maxi(1, skill_level(id))
+	return skill_cd(id) * (1.0 - 0.08 * float(lv - 1))
+
+func can_upgrade(id: String) -> bool:
+	return skills.has(id) and skill_level(id) < SKILL_MAX_LEVEL
+
+func upgrade_skill(id: String) -> bool:
+	if not SKILLS.has(id) or not skills.has(id):
+		return false
+	var lv: int = skill_level(id)
+	if lv >= SKILL_MAX_LEVEL:
+		return false
+	skill_levels[id] = lv + 1
 	skills_changed.emit()
 	return true
 
@@ -577,6 +672,10 @@ func available_skill_ids() -> Array:
 
 func roll_skill_choices(count: int) -> Array:
 	var pool: Array = available_skill_ids()
+	var upgrades: Array = []
+	for id in skills:
+		if can_upgrade(str(id)):
+			upgrades.append(str(id))
 	var out: Array = []
 	if forced_skill_choice != "":
 		var echo: String = forced_skill_choice
@@ -584,10 +683,19 @@ func roll_skill_choices(count: int) -> Array:
 		if SKILLS.has(echo) and not skills.has(echo) and not out.has(echo):
 			out.append(echo)
 			pool.erase(echo)
+	# One refinement option is offered most drafts so skills can grow to level 3.
+	if not upgrades.is_empty() and out.size() < count:
+		var u_idx: int = randi_range(0, upgrades.size() - 1)
+		out.append(upgrades[u_idx])
+		upgrades.remove_at(u_idx)
 	while out.size() < count and not pool.is_empty():
 		var pick: int = randi_range(0, pool.size() - 1)
 		out.append(pool[pick])
 		pool.remove_at(pick)
+	while out.size() < count and not upgrades.is_empty():
+		var u2: int = randi_range(0, upgrades.size() - 1)
+		out.append(upgrades[u2])
+		upgrades.remove_at(u2)
 	return out
 
 func last_skill() -> String:
@@ -723,27 +831,90 @@ func roll_boon_choices(count: int) -> Array:
 		pool.erase(chosen)
 	return out
 
+const PARTY_CLASSES := ["knight", "pyromancer", "rogue", "ranger", "cleric", "barbarian", "wretch", "duelist", "necromancer", "sorcerer", "berserker"]
+const PARTY_LOOK_COUNT := 36
+
+func random_look_sprite(used_looks: Array) -> String:
+	var pool: Array = []
+	for i in range(PARTY_LOOK_COUNT):
+		if not used_looks.has(i):
+			pool.append(i)
+	if pool.is_empty():
+		for i in range(PARTY_LOOK_COUNT):
+			pool.append(i)
+	var idx: int = int(pool[randi_range(0, pool.size() - 1)])
+	used_looks.append(idx)
+	return "res://assets/adv_%02d.png" % idx
+
+# Party members have no names: a random class, one or two of its skills, and a
+# look of their own. Looks are picked from 36 generated adventurer sprites so no
+# two members of a party look alike.
+func random_companion(used_classes: Array, used_looks: Array, floor_index: int) -> Dictionary:
+	var pool: Array = []
+	for cid in PARTY_CLASSES:
+		if not used_classes.has(cid):
+			pool.append(cid)
+	if pool.is_empty():
+		pool = PARTY_CLASSES.duplicate()
+	var cid: String = str(pool[randi_range(0, pool.size() - 1)])
+	used_classes.append(cid)
+	var b: Dictionary = BEARERS.get(cid, BEARERS["knight"])
+	var mult: float = 1.0 + 0.085 * float(clampi(floor_index, 1, RoomGenerator.FLOOR_COUNT) - 1)
+	var school: String = str(b.get("school", "iron"))
+	var sch_pool: Array = []
+	for id in SKILLS.keys():
+		if str(SKILLS[id].get("school", "")) == school and int(SKILLS[id].get("tier", 1)) == 1:
+			sch_pool.append(str(id))
+	var picked_skills: Array = []
+	var n_skills: int = 1 + (1 if randf() < 0.5 else 0)
+	while picked_skills.size() < n_skills and not sch_pool.is_empty():
+		var pi: int = randi_range(0, sch_pool.size() - 1)
+		picked_skills.append(sch_pool[pi])
+		sch_pool.remove_at(pi)
+	return {
+		"klass": str(b.get("name", "Adventurer")).replace("The ", ""),
+		"class_id": cid,
+		"hp": clampf((68.0 + float(b.get("hp", 0.0))) * mult, 45.0, 3200.0),
+		"dmg": clampf((9.0 + maxf(float(b.get("attack", 0.0)), 0.0) * 0.8 + float(b.get("spell", 1.0) - 1.0) * 25.0) * mult, 7.0, 900.0),
+		"speed": 110.0 + 22.0 * (float(b.get("move", 1.0)) - 0.85),
+		"tint": Color(1, 1, 1, 1),
+		"sprite": random_look_sprite(used_looks),
+		"skills": picked_skills,
+		"source": "companion",
+	}
+
 # --- Party -------------------------------------------------------------------
 
 func build_party(start_floor: int) -> void:
 	party.clear()
 	var count: int = party_size_for_floor(start_floor) + int(bearer_data().get("party", 0))
+	# Lone delving is the norm on the first floors; sometimes a friend comes too.
+	if randf() < party_mutation_chance:
+		count += 1
+	count = clampi(count, 0, party_max)
 	if count <= 0:
 		return
-	var pool: Array = COMPANION_POOL.duplicate(true)
+	var used_classes: Array = []
+	var used_looks: Array = []
 	for i in range(count):
-		if pool.is_empty() or party.size() >= party_max:
-			break
-		var pick: int = randi_range(0, pool.size() - 1)
-		var member: Dictionary = pool[pick]
-		pool.remove_at(pick)
+		var member: Dictionary = random_companion(used_classes, used_looks, start_floor)
 		member["alive"] = true
-		member["source"] = "companion"
 		member["index"] = party.size()
 		party.append(member)
 
+# How many companions the dungeon sends with a mortal at this depth (before
+# class bonuses and the occasional companion).
 func party_size_for_floor(floor_index: int) -> int:
-	return 1 + mini(int(floor_index / 25), 2)
+	var f: int = clampi(floor_index, 1, RoomGenerator.FLOOR_COUNT)
+	if f < 10:
+		return 0
+	if f < 25:
+		return 1
+	if f < 45:
+		return 2
+	if f < 70:
+		return 3
+	return 4
 
 func alive_party() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

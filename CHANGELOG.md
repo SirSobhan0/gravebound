@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.5.0 — "Born Limits" (2026-12-17)
+
+### Mortal-born skill slots
+- **Slots are now a mortal trait the Ring cannot raise.** Each bearer is born with a floor-scaled norm (1 slot on floors 1–19, 2 on 20–39, 3 on 40–59, 4 on 60–79, 5 on 80–99, 6 on floor 100), a class tendency (rogue/duelist/ranger/sorcerer/necromancer +1, berserker −1) and a **mutation roll**: 22% for +1 slot and +1 starting skill, 5% for +2 slots and +2 starting skills.
+- Ring levels now open slots at 1/2/4/6/8/10/12/14, but `skill_slot_count()` is capped by the mortal's born capacity — the Ring cannot exceed it. Mutated mortals start with 2–3 skills and can reach 6 slots.
+- **Six skill slots** supported end-to-end: new `spell_e`/`spell_f` actions (C/V, LT/RT), HUD shows six slots + blink with per-skill Lv badges, BearerSelect card shows born slots / mutation / starting skills / companions at the chosen floor.
+
+### Skill levels
+- Drafting a skill you already know now **refines it** instead of being a dead pick: Lv1 → Lv3, +30% power and −8% cooldown per level, +1 projectile per level on bolt skills. Drafts always include one available refinement; SpellSelect shows "REFINE Lv1 → Lv2" and an Upgrade button; HUD marks upgraded skills.
+- Added 7 second-wave school spells (Grave Tide, Blood Pact, Iron Bulwark, Cinder Lance, Night Terrors, Hunter's Volley, Blessed Ground) — 58 skills total.
+
+### Starting parties: depth-scaled, nameless, visually distinct
+- Floor 1 begins **alone** unless the 18% companion roll fires; 1 companion from Floor 10, 2 from 25, 3 from 45, 4 from 70, plus one for the Necromancer (party cap 5, 6 with Death March).
+- **Companions are fully procedural:** a random class (distinct within the party), 1–2 random tier-1 skills from that class's school (Minions periodically cast their skill as a coloured bolt), and a look chosen from **36 generated adventurer portraits** — no two party members share a look. Name labels now show the class only (no invented names).
+
+### Enemy & boss variety
+- **3 new enemies (15 total):** Censer Wraith (drops lingering poison clouds that tick damage), Bone Ballista (immobile sniper with a red telegraph ring and heavy bolt), Cinder Thrall (fast, erratic, pack fighter). New sprites and behaviours; poison cloud implemented in `scripts/PoisonCloud.gd`.
+- **2 new bosses (7 styles total):** The Bone Tyrant (aimed bone fans, heavy charge, thrall servants, phase-2 ring bursts) and The Ashen Widow (skittering strafes, crossing fans, teleports, brood summons). Boss cycle is now `(floor-1) % 7`; new 48×48 sprites.
+
+### QoL / polish
+- HUD shows `Slots n/m`, per-skill levels, six ability slots, items/relics; skill cooldowns use the levelled cooldown.
+- Help overlay rewritten for six skills, born slots/mutation, skill levels, relics/items, 15 enemies and 7 bosses.
+- GrandTest extended: skill refinement/cap, born-slot norm/class/mutation matrix, Ring-can't-exceed-cap, party size by depth, distinct classes/looks/skills, censer clouds, ballista shots, both new bosses, 100-floor ladder with 7 boss styles.
+- Test harness: `debug_open_slots` added so multi-skill tests can bypass the born cap deterministically; RingTest draft checks now accept refinement cards. All 19 runs pass.
+
 ## v1.4.0 — "The Hundred Floors" (2026-12-17)
 
 ### One hundred floors in five acts

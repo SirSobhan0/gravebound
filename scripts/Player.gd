@@ -11,8 +11,8 @@ signal died
 var health: float = 100.0
 var facing: Vector2 = Vector2.RIGHT
 var attack_timer: float = 0.0
-var skill_cooldowns: Array[float] = [1.5, 5.0, 10.0, 8.0]
-var spell_timers: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var skill_cooldowns: Array[float] = [1.5, 5.0, 10.0, 8.0, 6.0, 6.0]
+var spell_timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var melee_range: float = 36.0
 var dash_cooldown_timer: float = 0.0
 var dash_cd: float = 1.0
@@ -70,9 +70,9 @@ func _on_ring_leveled(_level: int) -> void:
 	_apply_form()
 
 func _refresh_skills() -> void:
-	skill_cooldowns = [1.5, 5.0, 10.0, 8.0]
+	skill_cooldowns = [1.5, 5.0, 10.0, 8.0, 6.0, 6.0]
 	for i in range(mini(RunState.skills.size(), RunState.MAX_SKILL_SLOTS)):
-		skill_cooldowns[i] = RunState.skill_cd(str(RunState.skills[i]))
+		skill_cooldowns[i] = RunState.skill_cd_now(str(RunState.skills[i]))
 	while spell_timers.size() < RunState.MAX_SKILL_SLOTS:
 		spell_timers.append(0.0)
 
@@ -177,9 +177,13 @@ func _physics_process(delta: float) -> void:
 		_trigger_skill(2)
 	if Input.is_action_just_pressed("spell_d") and spell_timers[3] <= 0.0:
 		_trigger_skill(3)
+	if Input.is_action_just_pressed("spell_e") and spell_timers[4] <= 0.0:
+		_trigger_skill(4)
+	if Input.is_action_just_pressed("spell_f") and spell_timers[5] <= 0.0:
+		_trigger_skill(5)
 
 func _trigger_skill(slot: int) -> void:
-	if slot >= RunState.skills.size():
+	if slot >= RunState.skills.size() or slot >= spell_timers.size():
 		return
 	cast_skill(slot)
 	spell_timers[slot] = skill_cooldowns[slot] * RunState.spell_cd_mult * RunState.omen_cd_mult()
@@ -292,9 +296,14 @@ func cast_skill(slot: int) -> void:
 	if data.is_empty():
 		return
 	var base: float = base_attack() * SaveManager.spell_damage_bonus * RunState.spell_mult * RunState.damage_dealt_mult
+	base *= RunState.skill_power(id)
+	var lv: int = RunState.skill_level(id)
+	if str(data.get("effect", "bolt")) == "bolt" and lv > 1:
+		data = data.duplicate()
+		data["count"] = int(data.get("count", 1)) + (lv - 1)
 	var cast_col: Color = RunState.school_color(str(data.get("school", "")))
-	Fx.burst(_host(), global_position, cast_col, 8, 70.0)
-	Fx.ring_wave(_host(), global_position, cast_col, 70.0)
+	Fx.burst(_host(), global_position, cast_col, 8 + lv * 2, 70.0 + lv * 14.0)
+	Fx.ring_wave(_host(), global_position, cast_col, 70.0 + lv * 18.0)
 	match str(data.get("effect", "bolt")):
 		"nova":
 			_cast_nova(data, base)

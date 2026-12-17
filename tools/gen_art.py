@@ -1178,6 +1178,151 @@ def iron_juggernaut():
     return p.finish()
 
 
+def censer_wraith():
+    p = Pen(32, 32)
+    # hooded green wraith swinging a smoking censer
+    p.poly([(10, 12), (22, 12), (25, 31), (7, 31)], (58, 82, 66, 255))
+    p.poly([(10, 12), (14, 12), (11, 31), (7, 31)], (36, 54, 46, 255))
+    p.ellipse((10, 3, 22, 16), (74, 102, 82, 255))
+    p.ellipse((12, 6, 20, 15), (20, 30, 24, 255))
+    p.dot(14, 10, (170, 255, 160, 255), 2)
+    p.dot(18, 10, (170, 255, 160, 255), 2)
+    # chain + censer
+    p.line([(25, 14), (28, 20)], (150, 150, 140, 255), 0.7)
+    p.ellipse((24, 20, 30, 27), GOLD)
+    p.dot(27, 23, (180, 255, 170, 255), 2)
+    # smoke
+    p.dot(29, 17, (140, 190, 150, 255), 2)
+    p.dot(26, 14, (110, 160, 120, 255), 1.4)
+    return p.finish()
+
+
+def bone_ballista():
+    p = Pen(32, 32)
+    # skeletal gunner with a bone-launching ballista
+    p.poly([(9, 15), (19, 15), (21, 30), (7, 30)], (74, 68, 62, 255))
+    p.poly([(9, 15), (12, 15), (9, 30), (7, 30)], (48, 44, 40, 255))
+    p.ellipse((10, 4, 20, 15), BONE)
+    p.dot(12, 8, (30, 24, 24, 255), 2)
+    p.dot(17, 8, (30, 24, 24, 255), 2)
+    p.rect((12, 21, 18, 22), (200, 190, 170, 255))
+    p.rect((13, 24, 17, 25), (200, 190, 170, 255))
+    # ballista bow & bolt
+    p.rect((20, 12, 31, 14), WOOD)
+    p.rect((20, 10, 22, 17), WOOD_D)
+    p.ellipse((25, 6, 31, 20), WOOD_D)
+    p.line([(21, 12), (21, 16)], (210, 200, 180, 255), 0.6)
+    p.rect((17, 11, 26, 13), BONE_SH)
+    p.poly([(26, 9), (31, 12), (26, 15)], STEEL)
+    return p.finish()
+
+
+def thrall():
+    p = Pen(32, 32)
+    # small hunched clawed thrall
+    p.ellipse((10, 14, 22, 26), (108, 86, 78, 255))
+    p.ellipse((12, 16, 20, 24), (78, 58, 54, 255))
+    p.ellipse((11, 6, 21, 16), (128, 104, 92, 255))
+    p.dot(13, 10, (255, 90, 60, 255), 2)
+    p.dot(19, 10, (255, 90, 60, 255), 2)
+    p.rect((14, 13, 17, 14), (30, 20, 20, 255))
+    # claws
+    p.poly([(3, 22), (8, 18), (10, 23), (6, 26)], BONE)
+    p.poly([(29, 22), (24, 18), (22, 23), (26, 26)], BONE)
+    p.rect((11, 25, 14, 30), (72, 56, 50, 255))
+    p.rect((18, 25, 21, 30), (72, 56, 50, 255))
+    return p.finish()
+
+
+def boss_tyrant():
+    p = Pen(48, 48)
+    # towering crowned bone king with a greatsword
+    p.poly([(12, 20), (36, 20), (41, 45), (7, 45)], (72, 70, 92, 255))
+    p.poly([(12, 20), (19, 20), (14, 45), (7, 45)], (48, 46, 64, 255))
+    p.poly([(29, 20), (36, 20), (41, 45), (34, 45)], (48, 46, 64, 255))
+    p.rect((18, 32, 30, 36), (30, 26, 34, 255))
+    p.rect((23, 30, 26, 38), GOLD)
+    p.ellipse((15, 8, 33, 23), BONE)
+    p.rect((18, 14, 21, 17), (20, 16, 20, 255))
+    p.rect((27, 14, 30, 17), (20, 16, 20, 255))
+    p.rect((17, 19, 31, 21), (20, 16, 20, 255))
+    # bone spikes on shoulders
+    p.poly([(8, 20), (12, 12), (15, 20)], BONE_SH)
+    p.poly([(40, 20), (36, 12), (33, 20)], BONE_SH)
+    # crown
+    p.poly([(15, 8), (17, 2), (20, 7), (24, 1), (28, 7), (31, 2), (33, 8)], GOLD)
+    p.dot(24, 6, RED, 2)
+    # greatsword
+    p.rect((41, 6, 43, 40), (190, 196, 210, 255))
+    p.poly([(41, 6), (43, 6), (42, 1)], (220, 226, 240, 255))
+    p.rect((38, 38, 46, 40), GOLD)
+    p.rect((41, 40, 43, 45), WOOD_D)
+    return p.finish()
+
+
+def boss_widow():
+    p = Pen(48, 48)
+    # ashen spider-widow with a red hourglass and too many legs
+    legs = [((10, 26), (2, 18)), ((10, 28), (1, 30)), ((11, 31), (4, 42)), ((38, 26), (46, 18)), ((38, 28), (47, 30)), ((37, 31), (44, 42))]
+    for a, b in legs:
+        p.line([a, b], (74, 66, 84, 255), 1.6)
+        p.dot(b[0], b[1], (120, 110, 136, 255), 1.6)
+    p.ellipse((13, 16, 35, 38), (60, 52, 70, 255))
+    p.ellipse((16, 19, 32, 35), (86, 76, 98, 255))
+    p.ellipse((16, 8, 32, 22), (104, 92, 116, 255))
+    # eyes
+    for ex, ey in [(20, 14), (24, 12), (28, 14), (22, 17), (26, 17)]:
+        p.dot(ex, ey, RED, 2.2)
+    # hourglass mark
+    p.poly([(22, 24), (26, 24), (24, 28)], RED)
+    p.poly([(22, 34), (26, 34), (24, 30)], RED)
+    # veil
+    p.poly([(14, 8), (34, 8), (30, 5), (18, 5)], (200, 190, 210, 255))
+    return p.finish()
+
+
+ADV_BASES = [
+    ((70, 82, 110), (46, 54, 78), (120, 90, 50), (222, 190, 160), GOLD, "shield"),
+    ((140, 60, 40), (92, 34, 26), (40, 26, 20), (222, 180, 150), EMBER, "staff"),
+    ((48, 56, 70), (28, 34, 46), (40, 30, 30), (214, 180, 150), (200, 210, 220), "dagger"),
+    ((56, 86, 54), (34, 54, 36), (92, 62, 36), (218, 186, 150), (200, 170, 90), "bow"),
+    ((216, 204, 170), (170, 158, 128), (120, 96, 60), (224, 192, 164), GOLD, "mace"),
+    ((110, 70, 50), (72, 44, 32), (150, 70, 40), (206, 168, 132), (180, 50, 40), "axe"),
+    ((74, 64, 80), (48, 40, 54), (30, 26, 30), (196, 178, 170), RED, "dagger"),
+    ((90, 60, 110), (58, 36, 74), (220, 210, 190), (220, 188, 160), (220, 200, 120), "sword"),
+    ((40, 36, 56), (24, 20, 38), (30, 26, 40), (200, 196, 186), GREEN, "skull"),
+    ((52, 44, 120), (32, 26, 84), (210, 210, 235), (222, 196, 180), CYAN, "orb"),
+    ((96, 52, 52), (62, 30, 30), (200, 160, 80), (214, 176, 142), (230, 90, 60), "axe"),
+    ((44, 78, 92), (26, 48, 60), (210, 200, 190), (206, 172, 146), CYAN, "staff"),
+]
+
+
+def _shift(c, dr, dg, db):
+    alpha = c[3] if len(c) > 3 else 255
+    return (max(0, min(255, c[0] + dr)), max(0, min(255, c[1] + dg)), max(0, min(255, c[2] + db)), alpha)
+
+
+def adv_look(index):
+    robe, robe_d, hair, skin, accent, gear = ADV_BASES[index % 12]
+    v = index // 12
+    gears = ["sword", "staff", "bow", "shield", "mace", "dagger", "axe", "orb", "skull"]
+    if v == 1:
+        robe = _shift(robe, 30, 8, -10)
+        robe_d = _shift(robe_d, 20, 6, -6)
+        hair = _shift(hair, 30, 12, 0)
+        skin = _shift(skin, 8, -6, -10)
+        accent = _shift(accent, -30, 25, 25)
+        gear = gears[(index + 3) % len(gears)]
+    elif v == 2:
+        robe = _shift(robe, -20, 14, 30)
+        robe_d = _shift(robe_d, -12, 10, 20)
+        hair = _shift(hair, -15, 22, 28)
+        skin = _shift(skin, -16, -6, 4)
+        accent = _shift(accent, 25, -10, 35)
+        gear = gears[(index + 5) % len(gears)]
+    return human_class(robe, robe_d, hair, skin, accent, gear)
+
+
 def emblem():
     p = Pen(96, 96)
     # dark crest disc
@@ -1229,6 +1374,13 @@ def main():
     save(mirror_wraith(), "enemy_mirror.png")
     save(bone_summoner(), "enemy_summoner.png")
     save(iron_juggernaut(), "enemy_juggernaut.png")
+    save(censer_wraith(), "enemy_censer.png")
+    save(bone_ballista(), "enemy_ballista.png")
+    save(thrall(), "enemy_thrall.png")
+    save(boss_tyrant(), "boss_tyrant.png")
+    save(boss_widow(), "boss_widow.png")
+    for i in range(36):
+        save(adv_look(i), "adv_%02d.png" % i)
     save(lich(), "lich.png")
     save(husk(), "enemy_husk.png")
     save(shambler(), "enemy_shambler.png")

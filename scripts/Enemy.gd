@@ -29,6 +29,8 @@ var anim_time: float = 0.0
 var base_sprite_scale: Vector2 = Vector2(1.0, 1.0)
 var special_timer: float = 3.0
 var slam_timer: float = 3.0
+var shot_windup: float = 0.0
+var shot_dir: Vector2 = Vector2.RIGHT
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -246,6 +248,40 @@ func _physics_process(delta: float) -> void:
 			if slam_timer <= 0.0 and dist < 110.0:
 				slam_timer = 4.0
 				_ground_slam()
+		"censer":
+			# Lingers at range and drops choking censer smoke where you stand.
+			if dist < 150.0:
+				velocity = -dir * speed
+			elif dist > 235.0:
+				velocity = dir * speed
+			else:
+				velocity = Vector2(-dir.y, dir.x) * speed * 0.4
+			special_timer -= delta
+			if special_timer <= 0.0 and dist < 330.0:
+				special_timer = 4.6
+				_drop_cloud(player)
+		"ballista":
+			# Immobile sniper: telegraphs a line, then looses a heavy bone bolt.
+			if shot_windup > 0.0:
+				shot_windup -= delta
+				velocity = Vector2.ZERO
+				if sprite:
+					sprite.modulate = Color(1.0, 0.75, 0.6).lerp(Color(1, 1, 1), 0.5 + 0.5 * sin(anim_time * 28.0))
+				if shot_windup <= 0.0:
+					_fire_heavy(shot_dir)
+			else:
+				velocity = dir * speed * 0.5 if dist > 250.0 else Vector2.ZERO
+				special_timer -= delta
+				if special_timer <= 0.0 and dist < 430.0:
+					special_timer = 3.1
+					shot_windup = 0.62
+					shot_dir = dir
+					Fx.ring_wave(_host(), player.global_position, Color(1.0, 0.35, 0.3), 46.0)
+					Sfx.play("ui", 0.6, -10.0)
+		"thrall":
+			# Small, fast and erratic; attacks in packs.
+			var wiggle := Vector2(-dir.y, dir.x) * sin(anim_time * 8.0 + global_position.y * 0.05) * 0.5
+			velocity = (dir + wiggle).normalized() * speed
 		_:
 			velocity = dir * speed
 	move_and_slide()
@@ -338,6 +374,34 @@ func _ground_slam() -> void:
 	for p in players:
 		if global_position.distance_to(p.global_position) < 95.0:
 			p.take_damage(damage * 0.9, "enemy")
+
+func _drop_cloud(player: Node) -> void:
+	var parent = get_parent()
+	if parent == null:
+		return
+	var cloud = load("res://scripts/PoisonCloud.gd").new()
+	cloud.position = player.global_position + Vector2(randf_range(-22.0, 22.0), randf_range(-22.0, 22.0))
+	parent.add_child(cloud)
+	cloud.setup(64.0, damage * 0.3, 4.5)
+	Fx.burst(_host(), global_position, Color(0.5, 0.95, 0.55), 10, 90.0)
+
+func _fire_heavy(dir: Vector2) -> void:
+	_lunge()
+	Fx.burst(_host(), global_position + dir * 24.0, Color(1.0, 0.6, 0.45), 8, 110.0)
+	var orb = load("res://scenes/Projectile.tscn").instantiate()
+	orb.position = global_position + dir * 22.0
+	orb.direction = dir
+	orb.speed = 560.0
+	orb.damage = damage
+	orb.owner_team = "enemy"
+	orb.sprite_name = "arrow"
+	orb.life = 2.0
+	var host = get_parent()
+	if host == null:
+		host = get_tree().current_scene
+	if host:
+		host.add_child(orb)
+	Sfx.play("cast", 0.55, -6.0)
 
 func _host() -> Node:
 	var host = get_tree().current_scene

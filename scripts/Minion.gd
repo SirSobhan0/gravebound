@@ -16,6 +16,9 @@ var follow_target: Node = null
 var name_label: Label = null
 var sprite_path: String = ""
 var bob: float = 0.0
+var party_skills: Array = []
+var skill_timer: float = 2.5
+var look_scale: float = 1.0
 
 func _ready() -> void:
 	add_to_group("minion")
@@ -50,10 +53,12 @@ func setup(hp: float, dmg: float, spd: float, kind_value: String = "Skeleton") -
 func configure_party(member: Dictionary) -> void:
 	is_party = true
 	party_index = int(member.get("index", -1))
-	display_name = str(member.get("name", "Ally"))
+	display_name = str(member.get("klass", "Ally"))
 	kind = str(member.get("klass", "Ally"))
 	tint = member.get("tint", Color(1, 1, 1, 1))
 	sprite_path = str(member.get("sprite", ""))
+	party_skills = member.get("skills", [])
+	look_scale = float(member.get("scale", 1.0))
 	max_health = float(member.get("hp", 60.0))
 	health = max_health
 	damage = float(member.get("dmg", 10.0))
@@ -103,7 +108,7 @@ func _apply_sprite() -> void:
 		sprite.scale = Vector2(1.55, 1.55)
 		sprite.modulate = Color(0.82, 0.74, 1.0, 1.0)
 	else:
-		sprite.scale = Vector2(1.0, 1.0)
+		sprite.scale = Vector2(look_scale, look_scale)
 		sprite.modulate = tint
 
 func _physics_process(delta: float) -> void:
@@ -112,6 +117,11 @@ func _physics_process(delta: float) -> void:
 	if sprite:
 		sprite.position.y = sin(bob) * 1.2
 	var target = _find_target()
+	if is_party and not party_skills.is_empty():
+		skill_timer -= delta
+		if target != null and skill_timer <= 0.0:
+			skill_timer = 5.0
+			_cast_party_skill(target)
 	if target == null:
 		_follow_leader(delta)
 		return
@@ -173,6 +183,28 @@ func _fire_arrow(dir: Vector2) -> void:
 	if host:
 		host.add_child(bolt)
 	Sfx.play("cast", 1.2, -10.0)
+
+func _cast_party_skill(target: Node) -> void:
+	if party_skills.is_empty() or target == null or not is_instance_valid(target):
+		return
+	var id: String = str(party_skills[0])
+	var data: Dictionary = RunState.skill_data(id)
+	var dir: Vector2 = (target.global_position - global_position).normalized()
+	var col: Color = RunState.school_color(str(data.get("school", "iron")))
+	var bolt = load("res://scenes/Projectile.tscn").instantiate()
+	bolt.owner_team = "player"
+	bolt.direction = dir
+	bolt.damage = damage * 1.15
+	bolt.position = global_position
+	bolt.sprite_name = "bolt" if str(data.get("effect", "bolt")) == "bolt" else "orb"
+	bolt.speed = 430.0
+	var host = get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	if host:
+		host.add_child(bolt)
+	Fx.burst(host, global_position + dir * 16.0, col, 8, 90.0)
+	Sfx.play("cast", 1.35, -12.0)
 
 func _find_target() -> Node:
 	var enemies = get_tree().get_nodes_in_group("enemy")

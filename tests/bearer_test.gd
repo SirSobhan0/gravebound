@@ -7,6 +7,9 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	SaveManager.begin_test_save()
 	SaveManager.crit_chance = -10.0
+	RunState.mutation_chance = 0.0
+	RunState.heavy_mutation_chance = 0.0
+	RunState.party_mutation_chance = 0.0
 	RunState.reset()
 
 	# 1. Nine bearers, each with a real starting skill from their own school.

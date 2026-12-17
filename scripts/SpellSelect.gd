@@ -44,11 +44,12 @@ func _build() -> void:
 	sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_label.add_theme_font_size_override("font_size", 17)
 	sub_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.9))
-	sub_label.text = "Bearer: %s   ·   %s branch   ·   slots %d / %d" % [
+	sub_label.text = "Bearer: %s   ·   %s branch   ·   slots %d / %d%s" % [
 		RunState.bearer_name(),
 		RunState.school_name(),
 		RunState.skills.size(),
 		RunState.skill_slot_count(),
+		"   ·   MUTATED" if RunState.is_mutated() else "",
 	]
 	add_child(sub_label)
 
@@ -65,6 +66,8 @@ func _roll() -> void:
 
 func _make_card(index: int, id: String) -> void:
 	var data: Dictionary = RunState.skill_data(id)
+	var upgrading: bool = RunState.knows_skill(id)
+	var current_lv: int = RunState.skill_level(id)
 	var x: float = 70.0 + float(index) * 380.0
 	var card := Panel.new()
 	var sb := StyleBoxFlat.new()
@@ -98,7 +101,7 @@ func _make_card(index: int, id: String) -> void:
 
 	var name_label := Label.new()
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.text = RunState.skill_name(id)
+	name_label.text = RunState.skill_name(id) + (("  Lv%d" % current_lv) if upgrading else "")
 	name_label.position = Vector2(16, 150)
 	name_label.size = Vector2(328, 56)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,7 +110,9 @@ func _make_card(index: int, id: String) -> void:
 	card.add_child(name_label)
 
 	var school_label := Label.new()
-	school_label.text = "%s  ·  %.1fs cooldown" % [RunState.school_name(str(data.get("school", ""))), float(data.get("cd", 0.0))]
+	school_label.text = "%s  ·  %.1fs cooldown" % [RunState.school_name(str(data.get("school", ""))), RunState.skill_cd_now(id)]
+	if upgrading:
+		school_label.text = "REFINE  ·  Lv%d -> Lv%d  ·  +30%% power, -8%% cooldown" % [current_lv, current_lv + 1]
 	school_label.position = Vector2(16, 208)
 	school_label.size = Vector2(328, 20)
 	school_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -126,7 +131,7 @@ func _make_card(index: int, id: String) -> void:
 	card.add_child(desc_label)
 
 	var btn := Button.new()
-	btn.text = "Learn"
+	btn.text = "Upgrade" if upgrading else "Learn"
 	btn.position = Vector2(20, 318)
 	btn.size = Vector2(320, 48)
 	btn.add_theme_font_size_override("font_size", 19)
@@ -156,7 +161,6 @@ func _pick(index: int) -> void:
 	RunState.pending_skill_picks = maxi(0, RunState.pending_skill_picks - 1)
 	Sfx.play("pickup", 1.0, -2.0)
 	_finish()
-
 func _finish() -> void:
 	if done_once:
 		return

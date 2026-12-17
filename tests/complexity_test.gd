@@ -8,6 +8,8 @@ func _ready() -> void:
 	var failures: Array[String] = []
 	SaveManager.begin_test_save()
 
+	RunState.debug_force_slots = 6
+	RunState.debug_open_slots = 6
 	RunState.reset()
 	SaveManager.max_health_bonus = 0
 	SaveManager.attack_bonus = 0

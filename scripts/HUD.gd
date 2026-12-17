@@ -24,7 +24,8 @@ var pause_button: Button = null
 var ability_overlays: Array = []
 var ability_labels: Array = []
 var ability_icons: Array = []
-var ability_keys: Array[String] = ["Q", "E", "R", "T", "SP"]
+var ability_keys: Array[String] = ["Q", "E", "R", "T", "C", "V", "SP"]
+var ability_level_labels: Array = []
 var shown_skills: int = 0
 
 func _ready() -> void:
@@ -124,8 +125,8 @@ func _build() -> void:
 	items_label.add_theme_color_override("font_color", Color(0.62, 0.9, 1.0))
 	add_child(items_label)
 
-	# ability slots (bottom-left): up to four skills plus blink
-	for i in range(5):
+	# ability slots (bottom-left): up to six skills plus blink
+	for i in range(7):
 		var pos := Vector2(22.0 + float(i) * 54.0, 642.0)
 		var slot_bg := ColorRect.new()
 		slot_bg.color = Color(0.07, 0.05, 0.12, 0.85)
@@ -165,6 +166,16 @@ func _build() -> void:
 		cd_label.add_theme_color_override("font_color", Color(1, 1, 1))
 		add_child(cd_label)
 		ability_labels.append(cd_label)
+		if i < 6:
+			var lv_label := Label.new()
+			lv_label.text = ""
+			lv_label.position = pos + Vector2(0, -15)
+			lv_label.size = Vector2(46, 14)
+			lv_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lv_label.add_theme_font_size_override("font_size", 10)
+			lv_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.5))
+			add_child(lv_label)
+			ability_level_labels.append(lv_label)
 
 	# boss bar
 	boss_bg = ColorRect.new()
@@ -239,7 +250,7 @@ func _build() -> void:
 	hint.position = Vector2(250, 700)
 	hint.size = Vector2(1010, 18)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T skills  ·  SPACE/B blink  ·  F/LB sacrifice  ·  G/R3 item  ·  ESC/Start pause"
+	hint.text = "WASD/Stick move  ·  J/A attack  ·  Q E R T C V skills  ·  SPACE/B blink  ·  F/LB sacrifice  ·  G/R3 item  ·  ESC/Start pause"
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", Color(0.62, 0.58, 0.8, 0.9))
 	add_child(hint)
@@ -272,13 +283,21 @@ func refresh_skills() -> void:
 	shown_skills = RunState.skills.size()
 	for i in range(ability_icons.size()):
 		var icon: TextureRect = ability_icons[i]
-		var available: bool = i < RunState.skills.size() or i == 4
+		var blink_index: int = ability_icons.size() - 1
+		var available: bool = i < RunState.skills.size() or i == blink_index
 		if available and i < icons.size() and ResourceLoader.exists(icons[i]):
 			icon.texture = load(icons[i])
 			icon.modulate = Color(1, 1, 1, 1)
 		else:
 			icon.texture = null
 			icon.modulate = Color(0.4, 0.4, 0.5, 0.5)
+		if i < ability_level_labels.size():
+			var lv_label: Label = ability_level_labels[i]
+			if i < RunState.skills.size():
+				var lv: int = RunState.skill_level(str(RunState.skills[i]))
+				lv_label.text = ("Lv%d" % lv) if lv > 1 else ""
+			else:
+				lv_label.text = ""
 
 func update_minimap(data: Dictionary, visited_map: Dictionary, current: int) -> void:
 	if minimap == null:
@@ -328,7 +347,7 @@ func _process(delta: float) -> void:
 	else:
 		ring_label.text = "Ring Lv %d  ·  %d/%d XP  ·  %s" % [RunState.ring_level, RunState.ring_xp, RunState.ring_xp_needed(), RunState.form_name()]
 	ring_fill.size.x = 316.0 * RunState.ring_progress()
-	boons_label.text = "Boons %d  ·  %s  ·  %s" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name()]
+	boons_label.text = "Boons %d  ·  %s  ·  %s  ·  Slots %d/%d" % [RunState.boons.size(), RunState.bearer_name(), RunState.school_name(), RunState.skills.size(), RunState.skill_slot_count()]
 	if items_label:
 		var names: Array[String] = []
 		for it in RunState.items:
@@ -341,14 +360,14 @@ func _process(delta: float) -> void:
 	var players = get_tree().get_nodes_in_group("player")
 	if not players.is_empty():
 		var player = players[0]
-		for i in range(4):
+		for i in range(6):
 			if i < RunState.skills.size():
 				var t: float = float(player.spell_timers[i])
-				var base: float = maxf(0.1, RunState.skill_cd(str(RunState.skills[i])) * RunState.spell_cd_mult * RunState.omen_cd_mult())
+				var base: float = maxf(0.1, RunState.skill_cd_now(str(RunState.skills[i])) * RunState.spell_cd_mult * RunState.omen_cd_mult())
 				_set_cd_display(i, t, base)
 			else:
 				_set_cd_display(i, 0.0, 1.0)
-		_set_cd_display(4, float(player.dash_cooldown_timer), maxf(0.1, float(player.dash_cd) * RunState.dash_cd_mult))
+		_set_cd_display(6, float(player.dash_cooldown_timer), maxf(0.1, float(player.dash_cd) * RunState.dash_cd_mult))
 	if UIManager.boss_max > 0.0 and UIManager.boss_name != "":
 		var r: float = clampf(UIManager.boss_health / UIManager.boss_max, 0.0, 1.0)
 		boss_bg.visible = true

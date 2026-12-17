@@ -89,6 +89,10 @@ func _physics_process(delta: float) -> void:
 			_ai_choir(delta, player, dir, dist)
 		"devourer":
 			_ai_devourer(delta, player, dir, dist)
+		"tyrant":
+			_ai_tyrant(delta, player, dir, dist)
+		"widow":
+			_ai_widow(delta, player, dir, dist)
 		_:
 			_ai_warden(delta, player, dir, dist)
 	move_and_slide()
@@ -226,6 +230,65 @@ func _ai_devourer(delta: float, player: Node, dir: Vector2, dist: float) -> void
 		if teleport_timer <= 0.0:
 			teleport_timer = 7.0
 			_teleport_near(player)
+
+func _ai_tyrant(delta: float, player: Node, dir: Vector2, dist: float) -> void:
+	# The Bone Tyrant: a slow crowned juggernaut. Aimed bone fans, a thunderous
+	# charge, and thrall servants called from the floor.
+	velocity = dir * speed * 0.85
+	ring_timer -= delta
+	if ring_timer <= 0.0:
+		ring_timer = 1.5 if phase == 1 else 1.0
+		_fire_fan(5 if phase == 2 else 3, 0.2, dir, 240.0)
+		if phase == 2:
+			_fire_ring(10, 170.0, randf() * TAU)
+	charge_cd -= delta
+	if charge_timer > 0.0:
+		charge_timer -= delta
+		velocity = charge_dir * speed * 5.0
+		if dist < 44.0 and contact_timer <= 0.0:
+			player.take_damage(damage * 1.4, "enemy")
+			contact_timer = 0.9
+	elif charge_windup > 0.0:
+		charge_windup -= delta
+		charge_dir = dir
+		velocity = Vector2.ZERO
+	elif charge_cd <= 0.0 and dist < 330.0:
+		charge_windup = 0.5
+		charge_cd = 3.6 if phase == 2 else 4.6
+		charge_dir = dir
+	summon_timer -= delta
+	if summon_timer <= 0.0:
+		summon_timer = 11.0 if phase == 1 else 8.0
+		_summon_kind(2 if phase == 2 else 1, "Cinder Thrall")
+	teleport_timer -= delta
+	if teleport_timer <= 0.0:
+		teleport_timer = 9.0 if phase == 2 else 12.0
+		_teleport_near(player)
+
+func _ai_widow(delta: float, player: Node, dir: Vector2, dist: float) -> void:
+	# The Ashen Widow: skitters sideways, lays crossing fans, calls her brood.
+	var strafe := Vector2(-dir.y, dir.x) * sin(float(Time.get_ticks_msec()) * 0.0022) * 0.9
+	velocity = (dir * (0.3 if dist > 190.0 else -0.25) + strafe).normalized() * speed * 1.35
+	ring_timer -= delta
+	if ring_timer <= 0.0:
+		ring_timer = 0.95 if phase == 2 else 1.3
+		spiral_angle += 0.37
+		_fire_fan(4 if phase == 2 else 3, 0.28, dir.rotated(spiral_angle * 0.2), 235.0)
+		_fire_ring(8 if phase == 2 else 6, 185.0, -spiral_angle)
+	teleport_timer -= delta
+	if teleport_timer <= 0.0:
+		teleport_timer = 4.2 if phase == 2 else 6.0
+		_teleport_near(player)
+		_fire_ring(10 if phase == 2 else 7, 205.0, randf() * TAU)
+	summon_timer -= delta
+	if summon_timer <= 0.0:
+		summon_timer = 12.0 if phase == 2 else 15.0
+		_summon_kind(2 if phase == 2 else 1, "Censer Wraith" if phase == 2 else "Cinder Thrall")
+
+func _fire_fan(count: int, spread: float, aim_dir: Vector2, spd: float) -> void:
+	for i in range(count):
+		var off: float = (float(i) - float(count - 1) / 2.0) * spread
+		_spawn_bullet(aim_dir.rotated(off), spd)
 
 func _fire_ring(count: int, spd: float, offset: float) -> void:
 	for i in range(count):

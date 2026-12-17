@@ -9,6 +9,8 @@ func _ready() -> void:
 	SaveManager.begin_test_save()
 	SaveManager.crit_chance = -10.0
 	RunState.set_bearer("lich")
+	RunState.debug_force_slots = 6
+	RunState.debug_open_slots = 6
 	RunState.reset()
 
 	# 1. Five floors, five boss styles, omens exist and vary.
@@ -23,13 +25,13 @@ func _ready() -> void:
 	if omen_seen.size() < 4:
 		failures.append("omen variety too low: %d" % omen_seen.size())
 	var boss_styles := {}
-	for f in range(1, 6):
+	for f in range(1, 8):
 		var kind: String = RoomGenerator.boss_kind(f)
 		boss_styles[kind] = true
 		if not ResourceLoader.exists(RoomGenerator.boss_sprite(kind)):
 			failures.append("missing boss sprite for floor %d (%s)" % [f, kind])
-	if boss_styles.size() != 5:
-		failures.append("boss styles %d (expected 5)" % boss_styles.size())
+	if boss_styles.size() != 7:
+		failures.append("boss styles %d (expected 7)" % boss_styles.size())
 
 	# 2. Omen multipliers.
 	RunState.omen = "blood_moon"
@@ -56,8 +58,8 @@ func _ready() -> void:
 			failures.append("kind wrong for " + nm)
 		if not ResourceLoader.exists(RoomGenerator.enemy_sprite(nm)):
 			failures.append("sprite missing for " + nm)
-	if RoomGenerator.enemy_names().size() != 12:
-		failures.append("enemy count %d (expected 12)" % RoomGenerator.enemy_names().size())
+	if RoomGenerator.enemy_names().size() != 15:
+		failures.append("enemy count %d (expected 15)" % RoomGenerator.enemy_names().size())
 
 	var p = load("res://scenes/Player.tscn").instantiate()
 	p.position = Vector2(300, 300)
@@ -261,6 +263,7 @@ func _ready() -> void:
 	SaveManager.echo_skill = "bone_lance"
 	RunState.set_bearer("lich")
 	RunState.reset()
+	RunState.debug_open_slots = 2
 	RunState.ring_level = 2
 	var room_lib = load("res://scenes/Room.tscn").instantiate()
 	add_child(room_lib)
@@ -279,6 +282,7 @@ func _ready() -> void:
 		failures.append("forced echo not cleared after roll")
 	RunState.learn_skill("bone_lance")
 	RunState.pending_skill_picks = 0
+	RunState.debug_open_slots = 1
 	var souls_before2: int = Combat.run_souls
 	room_lib.interaction_done = false
 	room_lib._on_library_touch(p)
@@ -288,6 +292,7 @@ func _ready() -> void:
 		failures.append("library did not give souls when full")
 	room_lib.queue_free()
 	await tree.process_frame
+	RunState.debug_open_slots = 6
 
 	# 13. Cursed chest springs an ambush and locks the room until it is cleared.
 	RunState.reset()
@@ -345,7 +350,7 @@ func _ready() -> void:
 	await tree.process_frame
 
 	if failures.is_empty():
-		print("DEEP_TEST_PASS floors=100 omens=6 enemies=12 affixes=3 rooms=3 boons=27 apex=7")
+		print("DEEP_TEST_PASS floors=100 omens=6 enemies=15 affixes=3 rooms=3 boons=27 apex=7")
 		tree.quit(0)
 	else:
 		for f in failures:

@@ -29,9 +29,9 @@ func _ready() -> void:
 			capped += 1
 	var player_script = load("res://scripts/Player.gd")
 	var has_skills: bool = player_script != null
-	var party_pool: int = RunState.COMPANION_POOL.size()
+	var party_pool: int = RunState.PARTY_LOOK_COUNT
 	var boss_styles := {}
-	for f in [1, 2, 3, 4, 5]:
+	for f in range(1, 8):
 		boss_styles[RoomGenerator.boss_kind(f)] = true
 	print("INVENTORY enemy_types=%d minion_types=%d meta_upgrades=%d upgrade_max_levels=%d bearers=%d bosses=%d boss_styles=%d floors=%d omens=%d skills=%d schools=%d max_skill_slots=%d party_pool=%d boons=%d capped_boons=%d ring_max_level=%d skills_script=%s" % [enemies, minions, upgrades, upgrade_max, bearers, boss_count, boss_styles.size(), RoomGenerator.FLOOR_COUNT, RoomGenerator.OMENS.size() - 1, skills, schools.size(), RunState.MAX_SKILL_SLOTS, party_pool, boons, capped, RunState.RING_MAX_LEVEL, str(has_skills)])
 	get_tree().quit(0)

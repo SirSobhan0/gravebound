@@ -243,6 +243,7 @@ func enemy_names() -> Array[String]:
 		"Bone Stalker", "Soul Leech", "Crypt Reaver",
 		"Cinder Bomber", "Choir Acolyte", "Grave Splitter",
 		"Mirror Wraith", "Bone Summoner", "Iron Juggernaut",
+		"Censer Wraith", "Bone Ballista", "Cinder Thrall",
 	]
 
 func enemy_for_theme(theme: int, floor_index: int) -> String:
@@ -264,6 +265,9 @@ func enemy_stats(enemy_name: String, floor_index: int) -> Dictionary:
 		"Mirror Wraith": {"hp": 30.0, "dmg": 10.0, "speed": 120.0, "color": Color(0.7, 0.8, 1.0)},
 		"Bone Summoner": {"hp": 38.0, "dmg": 7.0, "speed": 85.0, "color": Color(0.85, 0.8, 0.6)},
 		"Iron Juggernaut": {"hp": 90.0, "dmg": 16.0, "speed": 55.0, "color": Color(0.6, 0.65, 0.8)},
+		"Censer Wraith": {"hp": 40.0, "dmg": 8.0, "speed": 95.0, "color": Color(0.55, 0.9, 0.6)},
+		"Bone Ballista": {"hp": 46.0, "dmg": 19.0, "speed": 42.0, "color": Color(0.85, 0.8, 0.68)},
+		"Cinder Thrall": {"hp": 13.0, "dmg": 7.0, "speed": 190.0, "color": Color(1.0, 0.45, 0.35)},
 	}
 	var stats: Dictionary = base.get(enemy_name, base["Hollow Husk"]).duplicate()
 	var mult: float = (1.0 + 0.10 * float(floor_index - 1)) * SaveManager.cycle_mult()
@@ -295,6 +299,12 @@ func enemy_kind(enemy_name: String) -> String:
 			return "summoner"
 		"Iron Juggernaut":
 			return "juggernaut"
+		"Censer Wraith":
+			return "censer"
+		"Bone Ballista":
+			return "ballista"
+		"Cinder Thrall":
+			return "thrall"
 		_:
 			return "melee"
 
@@ -322,6 +332,12 @@ func enemy_sprite(enemy_name: String) -> String:
 			return "res://assets/enemy_summoner.png"
 		"Iron Juggernaut":
 			return "res://assets/enemy_juggernaut.png"
+		"Censer Wraith":
+			return "res://assets/enemy_censer.png"
+		"Bone Ballista":
+			return "res://assets/enemy_ballista.png"
+		"Cinder Thrall":
+			return "res://assets/enemy_thrall.png"
 		_:
 			return "res://assets/enemy_husk.png"
 
@@ -330,7 +346,7 @@ func minion_types() -> Array[String]:
 
 func boss_kind(floor_index: int) -> String:
 	var f: int = clampi(floor_index, 1, FLOOR_COUNT)
-	match ((f - 1) % 5):
+	match ((f - 1) % 7):
 		0:
 			return "warden"
 		1:
@@ -339,7 +355,11 @@ func boss_kind(floor_index: int) -> String:
 			return "regent"
 		3:
 			return "choir"
-	return "devourer"
+		4:
+			return "devourer"
+		5:
+			return "tyrant"
+	return "widow"
 
 func boss_display_name(kind: String) -> String:
 	match kind:
@@ -351,6 +371,10 @@ func boss_display_name(kind: String) -> String:
 			return "The Silent Choir"
 		"devourer":
 			return "The Grave Devourer"
+		"tyrant":
+			return "The Bone Tyrant"
+		"widow":
+			return "The Ashen Widow"
 		_:
 			return "Ossuary Warden"
 
@@ -364,5 +388,9 @@ func boss_sprite(kind: String) -> String:
 			return "res://assets/boss_choir.png"
 		"devourer":
 			return "res://assets/boss_devourer.png"
+		"tyrant":
+			return "res://assets/boss_tyrant.png"
+		"widow":
+			return "res://assets/boss_widow.png"
 		_:
 			return "res://assets/boss_warden.png"

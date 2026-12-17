@@ -8,6 +8,8 @@ func _ready() -> void:
 	SaveManager.begin_test_save()
 	SaveManager.crit_chance = -10.0
 	RunState.set_bearer("lich")
+	RunState.debug_force_slots = 6
+	RunState.debug_open_slots = 6
 	RunState.reset()
 
 	for f in ["human.png", "icon_volley.png", "icon_rend.png", "icon_colossus.png", "minion_skeleton.png"]:
@@ -112,28 +114,35 @@ func _ready() -> void:
 
 	# 5. Party: companions spawn with the floor, follow and can die.
 	RunState.set_bearer("knight")
+	RunState.mutation_chance = 0.0
+	RunState.heavy_mutation_chance = 0.0
+	RunState.party_mutation_chance = 0.0
 	RunState.reset()
-	RunState.build_party(3)
-	if RunState.alive_party().size() != 1:
+	RunState.build_party(30)
+	if RunState.alive_party().size() != 2:
 		failures.append("party roster wrong: %d" % RunState.alive_party().size())
-	RoomGenerator.next_floor_index = 2
-	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(2, 4242)
+	RoomGenerator.next_floor_index = 30
+	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(30, 4242)
 	var floor_node = load("res://scenes/Floor.tscn").instantiate()
 	add_child(floor_node)
 	await tree.physics_frame
 	await tree.process_frame
 	var party_nodes = get_tree().get_nodes_in_group("party")
-	if party_nodes.size() != 1:
-		failures.append("floor spawned %d companions (expected 1)" % party_nodes.size())
+	if party_nodes.size() != 2:
+		failures.append("floor spawned %d companions (expected 2)" % party_nodes.size())
+	var looks := {}
 	for ally in party_nodes:
 		if ally.sprite == null or ally.sprite.texture == null:
 			failures.append("party sprite missing")
 			break
+		looks[str(ally.sprite.texture.resource_path)] = true
+	if party_nodes.size() > 1 and looks.size() != party_nodes.size():
+		failures.append("party looks not unique: %d/%d" % [looks.size(), party_nodes.size()])
 	if party_nodes.size() > 0:
 		var victim = party_nodes[0]
 		victim.take_damage(9999.0, "enemy")
 		await tree.process_frame
-		if RunState.alive_party().size() != 0:
+		if RunState.alive_party().size() != 1:
 			failures.append("party death not recorded: %d alive" % RunState.alive_party().size())
 	floor_node.queue_free()
 	await tree.process_frame

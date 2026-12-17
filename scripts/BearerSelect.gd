@@ -96,7 +96,7 @@ func _build() -> void:
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats.text = _stats_text(data)
 	stats.position = Vector2(26, 132)
-	stats.size = Vector2(378, 78)
+	stats.size = Vector2(378, 92)
 	stats.add_theme_font_size_override("font_size", 13)
 	stats.add_theme_color_override("font_color", Color(0.66, 0.72, 0.88))
 	card.add_child(stats)
@@ -105,8 +105,8 @@ func _build() -> void:
 	var skill_label := Label.new()
 	skill_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	skill_label.text = "Starting skill — %s (%s)\n%s" % [RunState.skill_name(start_skill), RunState.school_name(), RunState.skill_desc(start_skill)]
-	skill_label.position = Vector2(26, 214)
-	skill_label.size = Vector2(378, 92)
+	skill_label.position = Vector2(26, 228)
+	skill_label.size = Vector2(378, 88)
 	skill_label.add_theme_font_size_override("font_size", 14)
 	skill_label.add_theme_color_override("font_color", Color(0.95, 0.85, 0.6))
 	card.add_child(skill_label)
@@ -135,7 +135,7 @@ func _build() -> void:
 	start_btn.grab_focus.call_deferred()
 
 	var note := Label.new()
-	note.text = "12 mortals can find the Ring. Each run crosses 100 floors in 5 acts. Skills, relics and party are earned, never picked up front."
+	note.text = "12 mortals can find the Ring. A mortal's born skill slots are a hard limit the Ring cannot raise — depth and mutation decide how many. Lower floors bring no companions; deeper ones bring larger parties."
 	note.position = Vector2(240, 656)
 	note.size = Vector2(800, 24)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -160,6 +160,13 @@ func _stats_text(data: Dictionary) -> String:
 		lines.append("Damage taken %+d%%" % (-dr_pct))
 	if lines.size() == 1:
 		lines.append("No weakness, no gift.")
+	var slot_line: String = "Skill slots %d born" % RunState.born_slots
+	if RunState.is_mutated():
+		slot_line += "  ·  MUTATION +%d" % RunState.slot_bonus
+	slot_line += "  ·  begins with %d skill%s" % [RunState.skills.size(), "" if RunState.skills.size() == 1 else "s"]
+	lines.append(slot_line)
+	var party_n: int = RunState.party_size_for_floor(RunState.pending_start_floor) + int(data.get("party", 0))
+	lines.append("Companions at Floor %d: %d" % [RunState.pending_start_floor, party_n])
 	return "\n".join(lines)
 
 func _begin() -> void:
@@ -167,7 +174,6 @@ func _begin() -> void:
 		return
 	begun = true
 	Sfx.play("pickup", 1.0, -2.0)
-	RunState.reset()
 	RunState.build_party(RunState.pending_start_floor)
 	RoomGenerator.next_floor_index = clampi(RunState.pending_start_floor, 1, RoomGenerator.FLOOR_COUNT)
 	RoomGenerator.next_floor_data = {}

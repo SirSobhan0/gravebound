@@ -27,6 +27,10 @@ func _ready() -> void:
 
 	# 2. Ring leveling: mortals start with one skill; levels give stats and slots.
 	RunState.set_bearer("lich")
+	RunState.mutation_chance = 0.0
+	RunState.heavy_mutation_chance = 0.0
+	RunState.party_mutation_chance = 0.0
+	RunState.debug_force_slots = 6
 	RunState.reset()
 	if RunState.ring_level != 1 or RunState.ring_xp != 0:
 		failures.append("ring did not start at level 1")
@@ -55,11 +59,16 @@ func _ready() -> void:
 	if choices.size() != 3:
 		failures.append("skill draft offered %d choices" % choices.size())
 	for cid in choices:
-		if RunState.skill_school(str(cid)) != RunState.bearer_school():
+		if RunState.skill_school(str(cid)) != RunState.bearer_school() and RunState.skill_school(str(cid)) != "ring":
 			failures.append("draft offered a foreign school: " + str(cid))
-		if RunState.knows_skill(str(cid)):
-			failures.append("draft offered an already-known skill: " + str(cid))
-	if not RunState.learn_skill(str(choices[0])):
+	var new_pick: String = ""
+	for cid in choices:
+		if not RunState.knows_skill(str(cid)):
+			new_pick = str(cid)
+			break
+	if new_pick == "":
+		failures.append("draft offered no new skill to learn")
+	if not RunState.learn_skill(new_pick):
 		failures.append("could not learn drafted skill")
 	if RunState.skills.size() != 2:
 		failures.append("learning did not grow the loadout")
@@ -93,8 +102,16 @@ func _ready() -> void:
 	await tree.process_frame
 	if draft.cards.size() != 3:
 		failures.append("draft overlay showed %d cards" % draft.cards.size())
-	draft._pick(0)
-	await tree.process_frame
+	var learn_idx: int = -1
+	for i in range(draft.choices.size()):
+		if not RunState.knows_skill(str(draft.choices[i])):
+			learn_idx = i
+			break
+	if learn_idx < 0:
+		failures.append("draft overlay had no new skill")
+	else:
+		draft._pick(learn_idx)
+		await tree.process_frame
 	if RunState.skills.size() != before_skills + 1:
 		failures.append("draft pick did not learn a skill")
 	if RunState.pending_skill_picks != 0:
