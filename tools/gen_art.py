@@ -948,6 +948,125 @@ def boss_regent():
     return recolor(boss_sovereign(), mapping)
 
 
+def bomber():
+    p = Pen(32, 32)
+    # round ember cask body
+    p.ellipse((7, 12, 25, 30), (92, 52, 40, 255))
+    p.ellipse((9, 14, 23, 28), EMBER_D)
+    p.ellipse((11, 16, 21, 26), EMBER)
+    p.ellipse((13, 18, 19, 24), (255, 226, 160, 255))
+    # fuse + spark
+    p.line([(16, 12), (17, 7), (20, 4)], WOOD_D, 1.6)
+    p.dot(21, 3, GOLD, 2)
+    p.dot(20, 4, RED, 1.4)
+    # eyes
+    p.rect((12, 19, 14, 21), (30, 16, 20, 255))
+    p.rect((18, 19, 20, 21), (30, 16, 20, 255))
+    # legs
+    p.rect((11, 28, 14, 31), ASH_D)
+    p.rect((18, 28, 21, 31), ASH_D)
+    return p.finish()
+
+
+def acolyte():
+    p = Pen(32, 32)
+    # teal choir robe
+    p.poly([(11, 11), (21, 11), (24, 31), (8, 31)], TEAL_D)
+    p.poly([(11, 11), (14, 11), (11, 31), (8, 31)], (20, 64, 66, 255))
+    p.rect((13, 21, 19, 23), TEAL)
+    # hood
+    p.ellipse((10, 3, 22, 16), TEAL)
+    p.ellipse((12, 6, 20, 15), (16, 44, 48, 255))
+    # pale mask with singing mouth
+    p.ellipse((13, 8, 19, 15), BONE)
+    p.rect((14, 10, 15, 11), (20, 30, 34, 255))
+    p.rect((17, 10, 18, 11), (20, 30, 34, 255))
+    p.ellipse((15, 12, 17, 14), (20, 30, 34, 255))
+    # halo
+    p.d.arc([_sc(8), _sc(0), _sc(24), _sc(10)], 180, 360, fill=GOLD, width=_sc(1.2))
+    # hands raised
+    p.ellipse((5, 15, 10, 20), BONE)
+    p.ellipse((22, 15, 27, 20), BONE)
+    return p.finish()
+
+
+def splitter():
+    p = Pen(32, 32)
+    # lumpy green husk with a glowing seam
+    p.ellipse((7, 9, 25, 30), HUSK)
+    p.ellipse((9, 11, 23, 27), HUSK_D)
+    p.ellipse((11, 13, 21, 26), HUSK)
+    # glowing seam down the middle
+    p.line([(16, 4), (15, 12), (17, 20), (15, 28)], GREEN, 1.8)
+    p.dot(16, 5, CYAN)
+    p.dot(15, 28, CYAN)
+    # eyes
+    p.dot(12, 15, RED, 2)
+    p.dot(20, 15, RED, 2)
+    # stubby arms
+    p.ellipse((3, 16, 9, 23), HUSK_D)
+    p.ellipse((23, 16, 29, 23), HUSK_D)
+    # feet
+    p.rect((10, 28, 14, 31), HUSK_D)
+    p.rect((18, 28, 22, 31), HUSK_D)
+    return p.finish()
+
+
+def boss_choir():
+    p = Pen(48, 48)
+    # tall teal-black robe
+    p.poly([(15, 16), (33, 16), (40, 47), (8, 47)], (28, 70, 86, 255))
+    p.poly([(15, 16), (21, 16), (17, 47), (8, 47)], (16, 42, 54, 255))
+    p.poly([(30, 16), (33, 16), (40, 47), (34, 47)], (16, 42, 54, 255))
+    # golden halo
+    p.d.arc([_sc(10), _sc(1), _sc(38), _sc(22)], 180, 360, fill=GOLD, width=_sc(2.0))
+    p.dot(24, 1, GOLD, 2)
+    # hood
+    p.ellipse((13, 5, 35, 27), (28, 70, 86, 255))
+    p.ellipse((16, 9, 32, 25), (10, 28, 36, 255))
+    # porcelain mask
+    p.ellipse((18, 11, 30, 24), BONE)
+    p.rect((20, 15, 22, 17), (10, 20, 28, 255))
+    p.rect((26, 15, 28, 17), (10, 20, 28, 255))
+    p.ellipse((22, 19, 26, 23), (10, 20, 28, 255))
+    # floating candles
+    for cx, cy in ((4, 22), (43, 18), (7, 38)):
+        p.rect((cx, cy, cx + 3, cy + 8), (232, 226, 210, 255))
+        p.dot(cx + 1.5, cy - 2, GOLD, 2)
+    # raised hands
+    p.ellipse((6, 28, 15, 36), BONE)
+    p.ellipse((33, 28, 42, 36), BONE)
+    return p.finish()
+
+
+def boss_devourer():
+    p = Pen(48, 48)
+    # massive maw
+    p.ellipse((4, 12, 44, 44), (86, 58, 52, 255))
+    p.ellipse((8, 16, 40, 40), (60, 38, 36, 255))
+    # gullet
+    p.ellipse((15, 23, 33, 39), (28, 14, 18, 255))
+    # teeth upper + lower
+    for x in (13, 17, 21, 25, 29, 33):
+        p.poly([(x, 22), (x + 4, 22), (x + 2, 28)], BONE)
+    for x in (14, 18, 22, 26, 30):
+        p.poly([(x, 39), (x + 4, 39), (x + 2, 33)], BONE)
+    # eye cluster above the maw
+    for ex, ey in ((14, 12), (20, 9), (27, 9), (33, 12)):
+        p.ellipse((ex, ey, ex + 6, ey + 6), (30, 16, 18, 255))
+        p.ellipse((ex + 1, ey + 1, ex + 5, ey + 5), EMBER)
+        p.dot(ex + 2, ey + 2, (255, 236, 190, 255))
+    # claws
+    p.ellipse((0, 26, 10, 36), (86, 58, 52, 255))
+    p.ellipse((38, 26, 48, 36), (86, 58, 52, 255))
+    p.poly([(1, 34), (4, 42), (7, 34)], BONE)
+    p.poly([(40, 34), (43, 42), (46, 34)], BONE)
+    # spore clouds
+    p.dot(6, 18, MAGENTA_D, 2)
+    p.dot(41, 40, MAGENTA_D, 2)
+    return p.finish()
+
+
 def emblem():
     p = Pen(96, 96)
     # dark crest disc
@@ -1014,6 +1133,11 @@ def main():
     save(shrine(), "shrine.png")
     save(trap(), "trap.png")
     save(boss_regent(), "boss_regent.png")
+    save(bomber(), "enemy_bomber.png")
+    save(acolyte(), "enemy_acolyte.png")
+    save(splitter(), "enemy_splitter.png")
+    save(boss_choir(), "boss_choir.png")
+    save(boss_devourer(), "boss_devourer.png")
     save(icon_scattershot(), "icon_scattershot.png")
     save(icon_lance(), "icon_lance.png")
     save(icon_nova(), "icon_nova.png")

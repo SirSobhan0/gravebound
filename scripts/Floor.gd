@@ -23,6 +23,8 @@ func _ready() -> void:
 	else:
 		floor_data = RoomGenerator.generate_floor(floor_index, randi())
 	RoomGenerator.next_floor_data = {}
+	RunState.omen = str(floor_data.get("omen", "none"))
+	RunState.revives_left = RunState.boon_stacks("undying")
 	UIManager.clear_boss()
 	UIManager.set_floor(floor_index)
 	UIManager.souls = 0
@@ -203,7 +205,7 @@ func _advance_floor() -> void:
 		return
 	get_tree().paused = false
 	changing = true
-	if floor_index >= 3:
+	if floor_index >= RoomGenerator.FLOOR_COUNT:
 		SaveManager.record_floor_beaten()
 		_bank_souls()
 		SaveManager.complete_cycle()
@@ -224,6 +226,7 @@ func _bank_souls() -> int:
 func _bank_and_remember() -> void:
 	_bank_souls()
 	SaveManager.remember_ring_floor(floor_index)
+	SaveManager.remember_echo(RunState.last_skill())
 
 func _on_player_died() -> void:
 	if changing:

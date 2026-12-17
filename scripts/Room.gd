@@ -7,7 +7,8 @@ const ROOM_H := 360.0
 const WALL := 24.0
 const DOOR_ZONE := 58.0
 const EDGE_SPAN := 84.0
-const ROOM_TINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.84, 1.0, 1.0), Color(1.0, 0.84, 0.88)]
+const ROOM_TINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(0.84, 1.0, 1.0), Color(1.0, 0.84, 0.88), Color(0.82, 1.0, 0.86), Color(1.0, 0.8, 0.72)]
+const ELITE_AFFIXES := ["frenzied", "warded", "volatile"]
 
 var room_data: Dictionary = {}
 var floor_index: int = 1
@@ -52,6 +53,15 @@ func setup(data: Dictionary, f_index: int) -> void:
 			_build_spikes([Vector2(160.0, 140.0), Vector2(320.0, 224.0)])
 	elif room_type == "start":
 		pass
+	elif room_type == "altar":
+		interaction_needed = true
+		_build_altar()
+	elif room_type == "library":
+		interaction_needed = true
+		_build_library()
+	elif room_type == "cursed":
+		interaction_needed = true
+		_build_cursed_chest()
 	else:
 		_spawn_enemies()
 		if f_index >= 2 and rng.randf() < 0.4:
@@ -107,6 +117,10 @@ func _build_decor() -> void:
 			tint = Color(0.45, 0.9, 1.0, 0.5)
 		elif floor_index == 3:
 			tint = Color(1.0, 0.45, 0.55, 0.55)
+		elif floor_index == 4:
+			tint = Color(0.55, 1.0, 0.65, 0.5)
+		elif floor_index >= 5:
+			tint = Color(1.0, 0.6, 0.35, 0.6)
 		glow.modulate = tint
 		glow.z_index = -2
 		add_child(glow)
@@ -171,23 +185,39 @@ func _open_doors() -> void:
 func _spawn_enemies() -> void:
 	var count: int = int(room_data.get("enemy_count", 0))
 	var theme: int = int(room_data.get("enemy_theme", 0))
+	var hp_m: float = RunState.omen_mult("enemy_hp")
+	var dmg_m: float = RunState.omen_mult("enemy_dmg")
+	var spd_m: float = RunState.omen_mult("enemy_speed")
 	for i in range(count):
 		var enemy_name := RoomGenerator.enemy_for_theme(theme + i, floor_index)
 		var stats: Dictionary = RoomGenerator.enemy_stats(enemy_name, floor_index)
 		var enemy = load("res://scenes/Enemy.tscn").instantiate()
 		enemy.position = Vector2(rng.randf_range(110.0, ROOM_W - 90.0), rng.randf_range(84.0, ROOM_H - 84.0))
 		add_child(enemy)
-		enemy.setup(stats["hp"], stats["dmg"], stats["speed"], stats["color"], enemy_name)
+		enemy.setup(float(stats["hp"]) * hp_m, float(stats["dmg"]) * dmg_m, float(stats["speed"]) * spd_m, stats["color"], enemy_name, false, _affix_for(elite_affix_roll()))
 		enemies.append(enemy)
+
+func _affix_for(roll: String) -> String:
+	if floor_index < 2:
+		return ""
+	return roll
+
+func elite_affix_roll() -> String:
+	if rng.randf() < 0.35:
+		return ""
+	return str(ELITE_AFFIXES[rng.randi_range(0, ELITE_AFFIXES.size() - 1)])
 
 func _spawn_elite() -> void:
 	var theme: int = int(room_data.get("enemy_theme", 0))
 	var elite_name := RoomGenerator.enemy_for_theme(theme, floor_index)
 	var stats: Dictionary = RoomGenerator.enemy_stats(elite_name, floor_index)
+	var hp_m: float = RunState.omen_mult("enemy_hp")
+	var dmg_m: float = RunState.omen_mult("enemy_dmg")
+	var spd_m: float = RunState.omen_mult("enemy_speed")
 	var boss = load("res://scenes/Enemy.tscn").instantiate()
 	boss.position = Vector2(ROOM_W * 0.6, ROOM_H * 0.5)
 	add_child(boss)
-	boss.setup(stats["hp"], stats["dmg"], stats["speed"], stats["color"], elite_name, true)
+	boss.setup(float(stats["hp"]) * hp_m, float(stats["dmg"]) * dmg_m, float(stats["speed"]) * spd_m, stats["color"], elite_name, true, elite_affix_roll())
 	enemies.append(boss)
 	var extra: int = int(room_data.get("enemy_count", 0))
 	for i in range(extra):
@@ -196,7 +226,7 @@ func _spawn_elite() -> void:
 		var enemy = load("res://scenes/Enemy.tscn").instantiate()
 		enemy.position = Vector2(rng.randf_range(110.0, ROOM_W - 90.0), rng.randf_range(84.0, ROOM_H - 84.0))
 		add_child(enemy)
-		enemy.setup(mstats["hp"], mstats["dmg"], mstats["speed"], mstats["color"], minion_name)
+		enemy.setup(float(mstats["hp"]) * hp_m, float(mstats["dmg"]) * dmg_m, float(mstats["speed"]) * spd_m, mstats["color"], minion_name)
 		enemies.append(enemy)
 
 func _spawn_boss() -> void:
@@ -204,7 +234,9 @@ func _spawn_boss() -> void:
 	boss.position = Vector2(ROOM_W * 0.65, ROOM_H * 0.5)
 	add_child(boss)
 	var cm: float = SaveManager.cycle_mult()
-	boss.setup((300.0 + 150.0 * float(floor_index)) * cm, (16.0 + 4.0 * float(floor_index)) * cm, 70.0, RoomGenerator.boss_kind(floor_index))
+	var hp_m: float = RunState.omen_mult("enemy_hp")
+	var dmg_m: float = RunState.omen_mult("enemy_dmg")
+	boss.setup((300.0 + 150.0 * float(floor_index)) * cm * hp_m, (16.0 + 4.0 * float(floor_index)) * cm * dmg_m, 70.0, RoomGenerator.boss_kind(floor_index))
 	enemies.append(boss)
 
 func _build_shrine() -> void:
@@ -264,6 +296,125 @@ func _on_chest_touch(body: Node) -> void:
 	if host and chest_sprite:
 		Fx.burst(host, global_position + chest_sprite.position, Color(1.0, 0.85, 0.4), 16, 150.0)
 	Sfx.play("pickup", 0.8, -2.0)
+
+func _build_altar() -> void:
+	var pos := Vector2(ROOM_W / 2.0, ROOM_H / 2.0 - 16.0)
+	var glow := Sprite2D.new()
+	glow.texture = load("res://assets/glow.png")
+	glow.position = pos + Vector2(0.0, -26.0)
+	glow.scale = Vector2(2.6, 2.6)
+	glow.modulate = Color(1.0, 0.3, 0.35, 0.5)
+	glow.z_index = 1
+	add_child(glow)
+	var altar := Sprite2D.new()
+	altar.texture = load("res://assets/shrine.png")
+	altar.position = pos
+	altar.modulate = Color(0.85, 0.42, 0.48, 1.0)
+	altar.z_index = 2
+	add_child(altar)
+	shrine_sprite = altar
+	shrine_glow = glow
+	var area := _interact_area(pos, 56.0)
+	area.body_entered.connect(_on_altar_touch)
+
+func _on_altar_touch(body: Node) -> void:
+	if interaction_done or not body.is_in_group("player"):
+		return
+	var cost: float = maxf(8.0, body.max_health_value() * 0.18)
+	if body.health <= cost + 6.0:
+		Sfx.play("ui", 0.7, -8.0)
+		return
+	interaction_done = true
+	body.health = maxf(1.0, body.health - cost)
+	UIManager.set_health(body.health, body.max_health_value())
+	RunState.pending_boon_picks += 1
+	if shrine_sprite:
+		shrine_sprite.modulate = Color(0.5, 0.32, 0.34, 1.0)
+	if shrine_glow and is_instance_valid(shrine_glow):
+		shrine_glow.visible = false
+	var host = get_tree().current_scene
+	if host and shrine_sprite:
+		Fx.burst(host, global_position + shrine_sprite.position, Color(1.0, 0.3, 0.35), 18, 150.0)
+		Fx.spawn_damage(host, global_position + shrine_sprite.position + Vector2(0.0, -40.0), cost, false, Color(1.0, 0.45, 0.45))
+	Sfx.play("drain", 0.9, -2.0)
+
+func _build_library() -> void:
+	var pos := Vector2(ROOM_W / 2.0, ROOM_H / 2.0 - 16.0)
+	var glow := Sprite2D.new()
+	glow.texture = load("res://assets/glow.png")
+	glow.position = pos + Vector2(0.0, -22.0)
+	glow.scale = Vector2(2.6, 2.6)
+	glow.modulate = Color(0.5, 0.75, 1.0, 0.5)
+	glow.z_index = 1
+	add_child(glow)
+	var shelf := Sprite2D.new()
+	shelf.texture = load("res://assets/tombstone.png")
+	shelf.position = pos
+	shelf.scale = Vector2(1.8, 1.8)
+	shelf.modulate = Color(0.65, 0.85, 1.0, 1.0)
+	shelf.z_index = 2
+	add_child(shelf)
+	shrine_sprite = shelf
+	shrine_glow = glow
+	var area := _interact_area(pos, 58.0)
+	area.body_entered.connect(_on_library_touch)
+
+func _on_library_touch(body: Node) -> void:
+	if interaction_done or not body.is_in_group("player"):
+		return
+	interaction_done = true
+	if RunState.skills.size() < RunState.skill_slot_count():
+		RunState.pending_skill_picks += 1
+		var echo: String = SaveManager.echo_skill
+		if echo != "" and not RunState.knows_skill(echo) and RunState.SKILLS.has(echo):
+			RunState.forced_skill_choice = echo
+		if shrine_sprite:
+			shrine_sprite.modulate = Color(0.7, 0.75, 0.9, 1.0)
+	else:
+		Combat.add_souls(30)
+		UIManager.add_souls(30)
+		body.heal(8.0)
+		if shrine_sprite:
+			shrine_sprite.modulate = Color(0.6, 0.55, 0.6, 1.0)
+	if shrine_glow and is_instance_valid(shrine_glow):
+		shrine_glow.visible = false
+	var host = get_tree().current_scene
+	if host and shrine_sprite:
+		Fx.burst(host, global_position + shrine_sprite.position, Color(0.55, 0.8, 1.0), 16, 150.0)
+	Sfx.play("pickup", 0.9, -2.0)
+
+func _build_cursed_chest() -> void:
+	var pos := Vector2(ROOM_W / 2.0, ROOM_H / 2.0 - 10.0)
+	var glow := Sprite2D.new()
+	glow.texture = load("res://assets/glow.png")
+	glow.position = pos + Vector2(0.0, -14.0)
+	glow.scale = Vector2(2.2, 2.2)
+	glow.modulate = Color(1.0, 0.4, 0.3, 0.30)
+	glow.z_index = 1
+	add_child(glow)
+	var chest := Sprite2D.new()
+	chest.texture = load("res://assets/chest.png")
+	chest.position = pos
+	chest.modulate = Color(0.95, 0.62, 0.6, 1.0)
+	chest.z_index = 2
+	add_child(chest)
+	chest_sprite = chest
+	var area := _interact_area(pos, 52.0)
+	area.body_entered.connect(_on_cursed_touch)
+
+func _on_cursed_touch(body: Node) -> void:
+	if interaction_done or not body.is_in_group("player"):
+		return
+	interaction_done = true
+	Combat.add_souls(25)
+	UIManager.add_souls(25)
+	if chest_sprite:
+		chest_sprite.modulate = Color(0.45, 0.3, 0.3, 1.0)
+	var host = get_tree().current_scene
+	if host and chest_sprite:
+		Fx.burst(host, global_position + chest_sprite.position, Color(1.0, 0.35, 0.25), 20, 170.0)
+	Sfx.play("hurt", 0.8, -4.0)
+	_spawn_enemies()
 
 func _build_spikes(points: Array) -> void:
 	for i in range(points.size()):

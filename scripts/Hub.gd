@@ -175,6 +175,8 @@ func _refresh() -> void:
 			ring_label.text = "The Ring rests on Floor %d — the next bearer begins there." % SaveManager.ring_floor
 		else:
 			ring_label.text = "The Ring rests on Floor 1 — the mouth of the crypt."
+		if SaveManager.echo_skill != "":
+			ring_label.text += "   Echo: %s" % RunState.skill_name(SaveManager.echo_skill)
 	if start_btn:
 		start_btn.text = "Start Run  ·  Floor %d" % SaveManager.ring_floor
 	if floor1_btn:
@@ -189,7 +191,7 @@ func _on_floor1_pressed() -> void:
 func _start_run(start_floor: int) -> void:
 	Sfx.play("ui", 1.0, -4.0)
 	RunState.reset()
-	RunState.pending_start_floor = clampi(start_floor, 1, 3)
+	RunState.pending_start_floor = clampi(start_floor, 1, RoomGenerator.FLOOR_COUNT)
 	RunState.boons_to_pick = 0
 	RoomGenerator.next_floor_index = RunState.pending_start_floor
 	RoomGenerator.next_floor_data = {}

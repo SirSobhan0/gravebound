@@ -47,10 +47,10 @@ func _build() -> void:
 	_label(panel, "The Ring is found at random — knight, pyromancer, rogue, ranger, cleric, barbarian, wretch, duelist or lich. Each starts as an ordinary mortal with a single skill.", Vector2(28, 376), Vector2(380, 120), 14)
 
 	_section(panel, "THE DUNGEON", Vector2(432, 60), Color(0.95, 0.82, 0.55))
-	_label(panel, "• Clear every enemy to open a room's doors. Shrine and chest rooms need you to use them first.\n• Shrine heals 35%. Chest gives 40 souls and 10 HP. Spikes hurt.\n• The boss waits in the furthest room; its doors lock until it falls.\n• Elite rooms hold one gold, empowered enemy worth 40 souls.", Vector2(432, 86), Vector2(398, 190), 14)
+	_label(panel, "• Five floors, five bosses — each floor is a bigger maze. The boss waits in the furthest room; its doors lock until it falls.\n• Floors 2–5 each carry an Omen: Blood Moon, Iron Hide, Soul Tide, Silence, Frenzy or Grave Wind — they twist the rules for the whole floor.\n• Shrine heals 35%. Chest gives 40 souls + 10 HP. Blood Altar costs 18% max HP for a boon. Library teaches a skill (or the Ring's Echo from a past bearer). Cursed chests spring an ambush.\n• Elites may be Frenzied, Warded or Volatile; Bombers explode, Acolytes heal, Splitters divide.", Vector2(432, 86), Vector2(398, 236), 13)
 
-	_section(panel, "THE RING & BOONS", Vector2(432, 290), Color(0.95, 0.82, 0.55))
-	_label(panel, "• Die and the Ring stays on this floor. Your next run may begin there and drafts extra boons — or start from Floor 1 instead.\n• Kills feed the Ring. Ring levels grant HP, attack and skill power, and open a new skill slot at levels 2, 4 and 6.\n• At levels 3, 5 and 8 the Ring grants a boon draft.\n• At levels 3, 5 and 7 the bearer's body changes: mortal → marked → hollowed → lich.\n• Boons stack to their limits: common 3, rare 2, epic 1.\n• Beat the final boss: the Ring falls to Floor 1 and the next cycle begins — enemies +25%, essence +25%.", Vector2(432, 316), Vector2(398, 250), 14)
+	_section(panel, "THE RING & BOONS", Vector2(432, 326), Color(0.95, 0.82, 0.55))
+	_label(panel, "• Die and the Ring stays on this floor. Your next run may begin there and drafts extra boons — or start from Floor 1.\n• Kills feed the Ring: each level grants HP, attack and skill power, opens a slot at levels 2, 4 and 6, drafts a boon at 3, 5 and 8, and changes your form at 3, 5 and 7 (mortal → lich).\n• Apex skills unlock at Ring level 6. Boons stack to limits (common 3, rare 2, epic 1); Undying saves you once per floor.\n• Beat the fifth boss: the Ring falls to Floor 1 and the next cycle begins — enemies +25%, essence +25%.", Vector2(432, 352), Vector2(398, 232), 13)
 
 	close_btn = Button.new()
 	close_btn.text = "Close"

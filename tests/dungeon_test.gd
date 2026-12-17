@@ -3,13 +3,15 @@ extends Node2D
 func _ready() -> void:
 	var tree = get_tree()
 	var failures: Array[String] = []
-	var expected_sizes := {1: 12, 2: 15, 3: 20}
+	var expected_sizes := {1: 12, 2: 15, 3: 20, 4: 24, 5: 30}
 	SaveManager.begin_test_save()
 
-	for f in [1, 2, 3]:
+	for f in [1, 2, 3, 4, 5]:
 		for seed_v in [12345, 777, 2026]:
 			var data = RoomGenerator.generate_floor(f, seed_v)
 			var rooms: Array = data.get("rooms", [])
+			if not RoomGenerator.OMENS.has(str(data.get("omen", ""))):
+				failures.append("floor %d has invalid omen: %s" % [f, str(data.get("omen", "<missing>"))])
 			if rooms.size() != expected_sizes[f]:
 				failures.append("floor %d room count %d != %d" % [f, rooms.size(), expected_sizes[f]])
 			var w: int = int(data.get("width", 0))
@@ -96,7 +98,7 @@ func _ready() -> void:
 	await tree.process_frame
 
 	if failures.is_empty():
-		print("DUNGEON_SMOKE_PASS floors=12/15/20 rooms, boss isolation ok")
+		print("DUNGEON_SMOKE_PASS floors=12/15/20/24/30 rooms, boss isolation ok")
 		tree.quit(0)
 	else:
 		for f in failures:

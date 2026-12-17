@@ -34,6 +34,9 @@ run_scene InputTest
 run_scene FullRunTest --floor=1
 run_scene FullRunTest --floor=2
 run_scene FullRunTest --floor=3
+run_scene FullRunTest --floor=4
+run_scene FullRunTest --floor=5
+run_scene DeepTest
 
 if [ $FAIL -ne 0 ]; then
   echo "TEST SUITE FAILED"

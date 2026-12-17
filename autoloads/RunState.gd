@@ -52,6 +52,11 @@ const BOONS := {
 	"grave_tithe": {"name": "Grave Tithe", "desc": "+20% essence banked at the end of a floor per stack.", "rarity": "common", "max": 3},
 	"grave_attunement": {"name": "Grave Attunement", "desc": "+25% Ring experience per stack.", "rarity": "common", "max": 3},
 	"second_wind": {"name": "Second Wind", "desc": "Heal 18 when the Ring reaches a new level per stack.", "rarity": "rare", "max": 2},
+	"vampiric_rite": {"name": "Vampiric Rite", "desc": "Skill damage heals 4% of damage dealt per stack.", "rarity": "rare", "max": 2},
+	"blink_shock": {"name": "Blink Shock", "desc": "Blinking releases a 25-damage burst per stack.", "rarity": "rare", "max": 2},
+	"undying": {"name": "Undying", "desc": "Once per floor, survive a killing blow with 1 HP.", "rarity": "epic", "max": 1},
+	"minion_lord": {"name": "Minion Lord", "desc": "Raised minions deal +30% damage and have +20% HP per stack.", "rarity": "rare", "max": 2},
+	"haste": {"name": "Haste", "desc": "+8% move speed and faster attacks per stack.", "rarity": "common", "max": 3},
 }
 
 # --- Bearers (mortals the Ring wears) -----------------------------------------
@@ -181,6 +186,14 @@ const SKILLS := {
 	"judgment": {"name": "Judgment", "school": "holy", "effect": "rend", "mult": 3.0, "range": 250.0, "heal": 0.1, "cd": 7.0, "icon": "res://assets/icon_rend.png", "desc": "Strikes the nearest foe for 300%."},
 	"sanctuary": {"name": "Sanctuary", "school": "holy", "effect": "nova", "mult": 0.6, "radius": 150.0, "heal": 30.0, "cd": 10.0, "icon": "res://assets/icon_heart.png", "desc": "A holy ring: 60% damage, heal 30."},
 	"holy_lance": {"name": "Holy Lance", "school": "holy", "effect": "bolt", "mult": 2.2, "count": 1, "speed": 860.0, "pierce": true, "cd": 3.8, "icon": "res://assets/icon_lance.png", "desc": "A spear of light that pierces, 220%."},
+	# --- apex skills: only drafted once the Ring reaches level 6 ---
+	"army_of_the_dead": {"name": "Army of the Dead", "school": "bone", "tier": 2, "effect": "summon", "kind": "mixed", "count": 3, "cd": 20.0, "icon": "res://assets/icon_host.png", "desc": "Raise three minions at once. Apex skill."},
+	"crimson_cathedral": {"name": "Crimson Cathedral", "school": "blood", "tier": 2, "effect": "nova", "mult": 1.25, "radius": 260.0, "leech": 0.4, "cd": 10.0, "icon": "res://assets/icon_siphon.png", "desc": "A vast blood dome: 125% damage in 260 range, heals 40%. Apex skill."},
+	"titans_fall": {"name": "Titan's Fall", "school": "iron", "tier": 2, "effect": "nova", "mult": 2.6, "radius": 230.0, "cd": 9.0, "icon": "res://assets/icon_nova.png", "desc": "Shatter the ground for 260% in 230 range. Apex skill."},
+	"pyre": {"name": "Pyre", "school": "ember", "tier": 2, "effect": "nova", "mult": 1.8, "radius": 230.0, "cd": 8.0, "icon": "res://assets/icon_nova.png", "desc": "A funeral pyre: 180% in 230 range. Apex skill."},
+	"nightfall": {"name": "Nightfall", "school": "shadow", "tier": 2, "effect": "rend", "mult": 3.4, "range": 300.0, "heal": 0.15, "cd": 7.0, "icon": "res://assets/icon_rend.png", "desc": "Strikes the nearest foe for 340%, healing 15%. Apex skill."},
+	"volley_of_fangs": {"name": "Volley of Fangs", "school": "hunt", "tier": 2, "effect": "bolt", "mult": 0.9, "count": 5, "spread": 0.42, "speed": 820.0, "cd": 5.0, "icon": "res://assets/icon_volley.png", "desc": "Five piercing arrows in a wide fan. Apex skill."},
+	"rapture": {"name": "Rapture", "school": "holy", "tier": 2, "effect": "nova", "mult": 2.2, "radius": 200.0, "heal": 25.0, "cd": 9.0, "icon": "res://assets/icon_siphon.png", "desc": "Light erupts: 220% in 200 range, heals 25. Apex skill."},
 }
 
 const COMPANION_POOL := [
@@ -223,6 +236,36 @@ var ring_xp: int = 0
 var pending_skill_picks: int = 0
 var pending_boon_picks: int = 0
 var party: Array[Dictionary] = []
+var omen: String = "none"
+var forced_skill_choice: String = ""
+var skill_leech: float = 0.0
+var blink_shock: float = 0.0
+var revives_left: int = 0
+var minion_dmg_mult: float = 1.0
+var minion_hp_mult: float = 1.0
+
+# --- Floor omens ---------------------------------------------------------------
+
+func omen_data() -> Dictionary:
+	return RoomGenerator.omen_data(omen)
+
+func omen_name() -> String:
+	return str(omen_data().get("name", "Still Air"))
+
+func omen_desc() -> String:
+	return str(omen_data().get("desc", ""))
+
+func omen_mult(key: String) -> float:
+	return float(omen_data().get(key, 1.0))
+
+func omen_souls_mult() -> float:
+	return omen_mult("souls")
+
+func omen_xp_mult() -> float:
+	return omen_mult("xp")
+
+func omen_cd_mult() -> float:
+	return omen_mult("cd") * omen_mult("player_cd")
 
 func _ready() -> void:
 	reset()
@@ -257,6 +300,13 @@ func reset() -> void:
 	pending_skill_picks = 0
 	pending_boon_picks = 0
 	party.clear()
+	omen = "none"
+	forced_skill_choice = ""
+	skill_leech = 0.0
+	blink_shock = 0.0
+	revives_left = 0
+	minion_dmg_mult = 1.0
+	minion_hp_mult = 1.0
 	_apply_bearer()
 	var start: String = str(bearer_data().get("start_skill", "bone_bolt"))
 	if SKILLS.has(start):
@@ -288,7 +338,7 @@ func roll_bearer() -> String:
 
 func start_run(id: String, start_floor: int) -> void:
 	bearer_id = id if BEARERS.has(id) else "lich"
-	pending_start_floor = clampi(start_floor, 1, 3)
+	pending_start_floor = clampi(start_floor, 1, RoomGenerator.FLOOR_COUNT)
 	reset()
 	build_party(pending_start_floor)
 
@@ -398,22 +448,36 @@ func knows_skill(id: String) -> bool:
 	return skills.has(id)
 
 # Unlearned skills that branch from the bearer's starting skill (same school).
+# Apex (tier 2) skills only enter the pool once the Ring reaches level 6.
 func available_skill_ids() -> Array:
 	var out: Array = []
 	var school: String = bearer_school()
+	var max_tier: int = 2 if ring_level >= 6 else 1
 	for id in SKILLS.keys():
 		if str(SKILLS[id].get("school", "")) == school and not skills.has(str(id)):
-			out.append(id)
+			if int(SKILLS[id].get("tier", 1)) <= max_tier:
+				out.append(id)
 	return out
 
 func roll_skill_choices(count: int) -> Array:
 	var pool: Array = available_skill_ids()
 	var out: Array = []
+	if forced_skill_choice != "":
+		var echo: String = forced_skill_choice
+		forced_skill_choice = ""
+		if SKILLS.has(echo) and not skills.has(echo) and not out.has(echo):
+			out.append(echo)
+			pool.erase(echo)
 	while out.size() < count and not pool.is_empty():
 		var pick: int = randi_range(0, pool.size() - 1)
 		out.append(pool[pick])
 		pool.remove_at(pick)
 	return out
+
+func last_skill() -> String:
+	if skills.is_empty():
+		return ""
+	return str(skills[skills.size() - 1])
 
 # --- Boons -------------------------------------------------------------------
 
@@ -507,6 +571,18 @@ func add_boon(id: String) -> bool:
 			ring_xp_mult += 0.25
 		"second_wind":
 			pass
+		"vampiric_rite":
+			skill_leech += 0.04
+		"blink_shock":
+			blink_shock += 25.0
+		"undying":
+			revives_left += 1
+		"minion_lord":
+			minion_dmg_mult += 0.3
+			minion_hp_mult += 0.2
+		"haste":
+			move_mult += 0.08
+			attack_cd_mult = maxf(0.5, attack_cd_mult * 0.94)
 	boons_changed.emit()
 	return true
 
@@ -533,7 +609,7 @@ func roll_boon_choices(count: int) -> Array:
 
 func build_party(start_floor: int) -> void:
 	party.clear()
-	var count: int = clampi(start_floor, 1, 3) - 1
+	var count: int = mini(maxi(start_floor - 1, 0), 2)
 	if count <= 0:
 		return
 	var pool: Array = COMPANION_POOL.duplicate(true)

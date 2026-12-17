@@ -85,6 +85,10 @@ func _physics_process(delta: float) -> void:
 			_ai_sovereign(delta, player, dir, dist)
 		"regent":
 			_ai_regent(delta, player, dir, dist)
+		"choir":
+			_ai_choir(delta, player, dir, dist)
+		"devourer":
+			_ai_devourer(delta, player, dir, dist)
 		_:
 			_ai_warden(delta, player, dir, dist)
 	move_and_slide()
@@ -170,6 +174,59 @@ func _ai_regent(delta: float, player: Node, dir: Vector2, dist: float) -> void:
 		teleport_timer = 8.0 if phase == 1 else 6.0
 		_teleport_near(player)
 
+func _ai_choir(delta: float, player: Node, dir: Vector2, dist: float) -> void:
+	# Floats in slow circles, weaves spirals, teleports and calls acolytes.
+	var strafe := Vector2(-dir.y, dir.x) * 0.6
+	velocity = (strafe - dir * 0.25).normalized() * speed * 0.9
+	ring_timer -= delta
+	if ring_timer <= 0.0:
+		ring_timer = 0.42 if phase == 2 else 0.62
+		spiral_angle += 0.5
+		_fire_spiral(3 if phase == 2 else 2, spiral_angle)
+		if phase == 2:
+			_fire_ring(8, 190.0, spiral_angle * -1.0)
+	teleport_timer -= delta
+	if teleport_timer <= 0.0:
+		teleport_timer = 4.5 if phase == 2 else 6.5
+		_teleport_near(player)
+		_fire_ring(10 if phase == 2 else 6, 200.0, randf() * TAU)
+	summon_timer -= delta
+	if summon_timer <= 0.0:
+		summon_timer = 11.0 if phase == 2 else 14.0
+		_summon_kind(2 if phase == 2 else 1, "Choir Acolyte")
+
+func _ai_devourer(delta: float, player: Node, dir: Vector2, dist: float) -> void:
+	# A charging maw: heavy bites, ring bursts and trailing orbs.
+	velocity = dir * speed * 1.1
+	ring_timer -= delta
+	if ring_timer <= 0.0:
+		ring_timer = 1.3 if phase == 1 else 0.9
+		_fire_ring(12 if phase == 2 else 9, 220.0, randf() * TAU)
+	charge_cd -= delta
+	if charge_timer > 0.0:
+		charge_timer -= delta
+		velocity = charge_dir * speed * 4.4
+		if dist < 40.0 and contact_timer <= 0.0:
+			player.take_damage(damage * 1.3, "enemy")
+			contact_timer = 0.9
+	elif charge_windup > 0.0:
+		charge_windup -= delta
+		charge_dir = dir
+		velocity = Vector2.ZERO
+	elif charge_cd <= 0.0 and dist < 320.0:
+		charge_windup = 0.4
+		charge_cd = 3.0 if phase == 1 else 2.2
+		charge_dir = dir
+	summon_timer -= delta
+	if summon_timer <= 0.0:
+		summon_timer = 12.0 if phase == 1 else 9.0
+		_summon_kind(2 if phase == 2 else 1, "Cinder Bomber")
+	if phase == 2:
+		teleport_timer -= delta
+		if teleport_timer <= 0.0:
+			teleport_timer = 7.0
+			_teleport_near(player)
+
 func _fire_ring(count: int, spd: float, offset: float) -> void:
 	for i in range(count):
 		var ang: float = offset + TAU * float(i) / float(count)
@@ -194,15 +251,18 @@ func _spawn_bullet(dir: Vector2, spd: float) -> void:
 		parent.add_child(orb)
 
 func _summon(count_p: int) -> void:
+	_summon_kind(count_p, "Hollow Husk")
+
+func _summon_kind(count_p: int, enemy_name: String) -> void:
 	var parent = get_parent()
 	if parent == null:
 		return
-	var stats: Dictionary = RoomGenerator.enemy_stats("Hollow Husk", 1)
+	var stats: Dictionary = RoomGenerator.enemy_stats(enemy_name, 2)
 	for i in range(count_p):
 		var e = load("res://scenes/Enemy.tscn").instantiate()
 		e.position = global_position + Vector2(randf_range(-55.0, 55.0), randf_range(-55.0, 55.0))
 		parent.add_child(e)
-		e.setup(stats["hp"], stats["dmg"], stats["speed"], stats["color"], "Hollow Husk")
+		e.setup(stats["hp"], stats["dmg"], stats["speed"], stats["color"], enemy_name)
 	Fx.burst(get_tree().current_scene, global_position, Color(0.7, 0.5, 1.0), 12, 140.0)
 
 func _teleport_near(player: Node) -> void:

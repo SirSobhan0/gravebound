@@ -3,15 +3,36 @@ extends Node
 const ROOM_W := 480.0
 const ROOM_H := 360.0
 
+# Five floors, each a bigger maze than the last.
+const FLOOR_COUNT := 5
+
+# Floor omens: a random dungeon curse/gift applied for the whole floor.
+const OMENS := {
+	"none": {"name": "Still Air", "desc": "The dungeon holds its breath.", "color": Color(0.75, 0.75, 0.85)},
+	"blood_moon": {"name": "Blood Moon", "desc": "Enemies move 20% faster and hit 20% harder.", "enemy_speed": 1.2, "enemy_dmg": 1.2, "color": Color(1.0, 0.45, 0.4)},
+	"iron_hide": {"name": "Iron Hide", "desc": "Enemies have 30% more health.", "enemy_hp": 1.3, "color": Color(0.7, 0.75, 1.0)},
+	"soul_tide": {"name": "Soul Tide", "desc": "+50% souls from kills.", "souls": 1.5, "color": Color(0.5, 0.95, 1.0)},
+	"silence": {"name": "Silence", "desc": "Skill cooldowns are 25% longer.", "cd": 1.25, "color": Color(0.65, 0.6, 0.85)},
+	"frenzy": {"name": "Frenzy", "desc": "You attack 15% faster, but enemies hit 15% harder.", "player_cd": 0.85, "enemy_dmg": 1.15, "color": Color(1.0, 0.85, 0.4)},
+	"grave_wind": {"name": "Grave Wind", "desc": "+50% Ring experience.", "xp": 1.5, "color": Color(0.7, 1.0, 0.7)},
+}
+
+const OMEN_KEYS := ["blood_moon", "iron_hide", "soul_tide", "silence", "frenzy", "grave_wind"]
+
 var next_floor_index: int = 1
 var next_floor_data: Dictionary = {}
 
 func floor_grid(floor_index: int) -> Vector2i:
-	if floor_index == 1:
-		return Vector2i(4, 3)
-	if floor_index == 2:
-		return Vector2i(5, 3)
-	return Vector2i(5, 4)
+	match clampi(floor_index, 1, FLOOR_COUNT):
+		1:
+			return Vector2i(4, 3)
+		2:
+			return Vector2i(5, 3)
+		3:
+			return Vector2i(5, 4)
+		4:
+			return Vector2i(6, 4)
+	return Vector2i(6, 5)
 
 func _opposite(dir: String) -> String:
 	if dir == "n":
@@ -22,9 +43,21 @@ func _opposite(dir: String) -> String:
 		return "w"
 	return "e"
 
+func roll_omen(floor_index: int, rng: RandomNumberGenerator) -> String:
+	if floor_index <= 1 and rng.randf() > 0.3:
+		return "none"
+	var key: String = str(OMEN_KEYS[rng.randi_range(0, OMEN_KEYS.size() - 1)])
+	return key
+
+func omen_data(id: String) -> Dictionary:
+	if OMENS.has(id):
+		return OMENS[id]
+	return OMENS["none"]
+
 # Seeded maze: randomized DFS spanning tree + a few loops. Boss sits at the
 # farthest room from the start so every maze has multiple routes to choose from.
 func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
+	floor_index = clampi(floor_index, 1, FLOOR_COUNT)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value + floor_index * 131
 	var grid: Vector2i = floor_grid(floor_index)
@@ -120,6 +153,7 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 		if int(dist[i]) > boss_dist:
 			boss_dist = int(dist[i])
 			boss_idx = i
+	var omen: String = roll_omen(floor_index, rng)
 	# build room records
 	var rooms: Array[Dictionary] = []
 	for y in range(h):
@@ -130,19 +164,27 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 				rtype = "start"
 			elif idx == boss_idx:
 				rtype = "boss"
-			elif int(dist[idx]) >= 2 and rng.randf() < 0.34:
+			elif int(dist[idx]) >= 2 and rng.randf() < 0.36:
 				var roll: float = rng.randf()
-				if roll < 0.42:
+				if roll < 0.28:
 					rtype = "elite"
-				elif roll < 0.72:
+				elif roll < 0.48:
 					rtype = "shrine"
-				else:
+				elif roll < 0.66:
 					rtype = "treasure"
+				elif roll < 0.80:
+					rtype = "altar"
+				elif roll < 0.92:
+					rtype = "library"
+				else:
+					rtype = "cursed"
 			var enemy_count: int = 0
 			if rtype == "combat":
 				enemy_count = rng.randi_range(1, 2 + floor_index)
 			elif rtype == "elite":
 				enemy_count = rng.randi_range(0, 1)
+			elif rtype == "cursed":
+				enemy_count = rng.randi_range(2, 2 + mini(floor_index, 3))
 			var nb := {"n": -1, "e": -1, "s": -1, "w": -1}
 			var ckeys: Array = carved[idx].keys()
 			for d3 in ckeys:
@@ -165,7 +207,7 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 				"is_boss": idx == boss_idx,
 				"is_start": idx == start_idx,
 				"enemy_count": enemy_count,
-				"enemy_theme": rng.randi_range(0, 2),
+				"enemy_theme": rng.randi_range(0, 3),
 				"neighbors": nb,
 				"distance": int(dist[idx]),
 			})
@@ -177,17 +219,19 @@ func generate_floor(floor_index: int, seed_value: int) -> Dictionary:
 		"rooms": rooms,
 		"seed": int(rng.seed),
 		"floor": floor_index,
+		"omen": omen,
 	}
 
 func enemy_names() -> Array[String]:
 	return [
 		"Hollow Husk", "Ash Shambler", "Grave Warden",
 		"Bone Stalker", "Soul Leech", "Crypt Reaver",
+		"Cinder Bomber", "Choir Acolyte", "Grave Splitter",
 	]
 
 func enemy_for_theme(theme: int, floor_index: int) -> String:
 	var types: Array[String] = enemy_names()
-	var idx: int = (theme * 2 + (floor_index % 3)) % 6
+	var idx: int = (theme * 2 + (floor_index % 3)) % types.size()
 	return types[idx]
 
 func enemy_stats(enemy_name: String, floor_index: int) -> Dictionary:
@@ -198,6 +242,9 @@ func enemy_stats(enemy_name: String, floor_index: int) -> Dictionary:
 		"Bone Stalker": {"hp": 26.0, "dmg": 11.0, "speed": 150.0, "color": Color(0.9, 0.85, 0.7)},
 		"Soul Leech": {"hp": 30.0, "dmg": 9.0, "speed": 100.0, "color": Color(0.5, 0.85, 0.85)},
 		"Crypt Reaver": {"hp": 38.0, "dmg": 14.0, "speed": 120.0, "color": Color(0.7, 0.3, 0.5)},
+		"Cinder Bomber": {"hp": 22.0, "dmg": 12.0, "speed": 135.0, "color": Color(1.0, 0.55, 0.25)},
+		"Choir Acolyte": {"hp": 34.0, "dmg": 6.0, "speed": 95.0, "color": Color(0.45, 0.9, 0.85)},
+		"Grave Splitter": {"hp": 42.0, "dmg": 10.0, "speed": 105.0, "color": Color(0.6, 0.95, 0.55)},
 	}
 	var stats: Dictionary = base.get(enemy_name, base["Hollow Husk"]).duplicate()
 	var mult: float = (1.0 + 0.35 * float(floor_index - 1)) * SaveManager.cycle_mult()
@@ -217,6 +264,12 @@ func enemy_kind(enemy_name: String) -> String:
 			return "orbiter"
 		"Crypt Reaver":
 			return "reaver"
+		"Cinder Bomber":
+			return "bomber"
+		"Choir Acolyte":
+			return "healer"
+		"Grave Splitter":
+			return "splitter"
 		_:
 			return "melee"
 
@@ -232,6 +285,12 @@ func enemy_sprite(enemy_name: String) -> String:
 			return "res://assets/enemy_leech.png"
 		"Crypt Reaver":
 			return "res://assets/enemy_reaver.png"
+		"Cinder Bomber":
+			return "res://assets/enemy_bomber.png"
+		"Choir Acolyte":
+			return "res://assets/enemy_acolyte.png"
+		"Grave Splitter":
+			return "res://assets/enemy_splitter.png"
 		_:
 			return "res://assets/enemy_husk.png"
 
@@ -239,22 +298,39 @@ func minion_types() -> Array[String]:
 	return ["Skeleton", "Bone Archer"]
 
 func boss_kind(floor_index: int) -> String:
-	if floor_index >= 3:
-		return "regent"
-	if floor_index == 2:
-		return "sovereign"
-	return "warden"
+	match clampi(floor_index, 1, FLOOR_COUNT):
+		1:
+			return "warden"
+		2:
+			return "sovereign"
+		3:
+			return "regent"
+		4:
+			return "choir"
+	return "devourer"
 
 func boss_display_name(kind: String) -> String:
-	if kind == "regent":
-		return "The Dread Regent"
-	if kind == "sovereign":
-		return "The Crypt Sovereign"
-	return "Ossuary Warden"
+	match kind:
+		"regent":
+			return "The Dread Regent"
+		"sovereign":
+			return "The Crypt Sovereign"
+		"choir":
+			return "The Silent Choir"
+		"devourer":
+			return "The Grave Devourer"
+		_:
+			return "Ossuary Warden"
 
 func boss_sprite(kind: String) -> String:
-	if kind == "regent":
-		return "res://assets/boss_regent.png"
-	if kind == "sovereign":
-		return "res://assets/boss_sovereign.png"
-	return "res://assets/boss_warden.png"
+	match kind:
+		"regent":
+			return "res://assets/boss_regent.png"
+		"sovereign":
+			return "res://assets/boss_sovereign.png"
+		"choir":
+			return "res://assets/boss_choir.png"
+		"devourer":
+			return "res://assets/boss_devourer.png"
+		_:
+			return "res://assets/boss_warden.png"

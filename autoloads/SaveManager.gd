@@ -7,7 +7,7 @@ const SAVE_PATH = "user://gravebound_save.json"
 const UPGRADE_MAX := 5
 const UPGRADE_COUNT := 8
 const UPGRADE_STEP := 25
-const RING_MAX_FLOOR := 3
+const RING_MAX_FLOOR := 5
 const CYCLE_STAT_STEP := 0.25
 const CYCLE_ESSENCE_STEP := 0.25
 
@@ -19,6 +19,7 @@ var floors_beaten: int = 0
 var run_deaths: int = 0
 var cycle: int = 1
 var ring_floor: int = 1
+var echo_skill: String = ""
 
 # Permanent meta-upgrades (each capped at UPGRADE_MAX levels)
 var upgrade_levels: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -61,6 +62,7 @@ func load_game() -> void:
 			run_deaths = int(data.get("run_deaths", 0))
 			cycle = maxi(1, int(data.get("cycle", 1)))
 			ring_floor = clampi(int(data.get("ring_floor", 1)), 1, RING_MAX_FLOOR)
+			echo_skill = str(data.get("echo_skill", ""))
 			max_health_bonus = int(data.get("max_health_bonus", 0))
 			attack_bonus = int(data.get("attack_bonus", 0))
 			spell_damage_bonus = float(data.get("spell_damage_bonus", 1.0))
@@ -97,6 +99,7 @@ func save_game() -> void:
 		"run_deaths": run_deaths,
 		"cycle": cycle,
 		"ring_floor": ring_floor,
+		"echo_skill": echo_skill,
 		"upgrade_levels": upgrade_levels,
 		"max_health_bonus": max_health_bonus,
 		"attack_bonus": attack_bonus,
@@ -238,6 +241,15 @@ func complete_cycle() -> void:
 	save_game()
 	emit_signal("cycle_changed", cycle)
 
+# The Ring remembers the last skill a fallen bearer learned; a later bearer can
+# find it again in a Library room (echo skill).
+func remember_echo(skill_id: String) -> void:
+	if skill_id == "":
+		return
+	echo_skill = skill_id
+	changed = true
+	save_game()
+
 # Test helper: zero every persistent value (remember to restore the real save).
 func reset_progress() -> void:
 	essence = 0
@@ -245,6 +257,7 @@ func reset_progress() -> void:
 	run_deaths = 0
 	cycle = 1
 	ring_floor = 1
+	echo_skill = ""
 	upgrade_levels = [0, 0, 0, 0, 0, 0, 0, 0]
 	max_health_bonus = 0
 	attack_bonus = 0

@@ -106,7 +106,7 @@ func _ready() -> void:
 			room.exit_entered.emit("boss")
 			if not floor_node.changing:
 				failures.append("floor %d did not complete after boss" % floor_arg)
-			if floor_arg < 3:
+			if floor_arg < RoomGenerator.FLOOR_COUNT:
 				if RoomGenerator.next_floor_index != floor_arg + 1:
 					failures.append("floor %d did not queue floor %d" % [floor_arg, floor_arg + 1])
 			break

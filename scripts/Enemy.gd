@@ -19,6 +19,12 @@ var sprite: Sprite2D = null
 var hp_fill: ColorRect = null
 var hp_bg: ColorRect = null
 var dead: bool = false
+var affix: String = ""
+var damage_reduction: float = 0.0
+var heal_timer: float = 2.6
+var fuse: float = -1.0
+var exploded: bool = false
+var from_split: bool = false
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -64,7 +70,7 @@ func _update_hp_bar() -> void:
 		ratio = clampf(health / max_health, 0.0, 1.0)
 	hp_fill.size.x = 24.0 * ratio
 
-func setup(hp: float, dmg: float, spd: float, color: Color = Color(0.9, 0.5, 0.5, 1.0), name_value: String = "Hollow Husk", elite_value: bool = false) -> void:
+func setup(hp: float, dmg: float, spd: float, color: Color = Color(0.9, 0.5, 0.5, 1.0), name_value: String = "Hollow Husk", elite_value: bool = false, affix_value: String = "") -> void:
 	max_health = hp
 	health = hp
 	damage = dmg
@@ -91,6 +97,25 @@ func setup(hp: float, dmg: float, spd: float, color: Color = Color(0.9, 0.5, 0.5
 		add_child(aura)
 		hp_bg.position = Vector2(-9.0, -22.0)
 		hp_fill.position = Vector2(-8.0, -21.0)
+	if affix_value != "":
+		_apply_affix(affix_value)
+
+func _apply_affix(id: String) -> void:
+	affix = id
+	var aura := Sprite2D.new()
+	aura.texture = load("res://assets/glow.png")
+	aura.scale = Vector2(1.7, 1.7)
+	aura.z_index = 4
+	if id == "frenzied":
+		speed *= 1.4
+		damage *= 1.1
+		aura.modulate = Color(1.0, 0.3, 0.3, 0.45)
+	elif id == "warded":
+		damage_reduction = 0.35
+		aura.modulate = Color(0.4, 0.7, 1.0, 0.5)
+	elif id == "volatile":
+		aura.modulate = Color(1.0, 0.6, 0.2, 0.5)
+	add_child(aura)
 
 func _apply_sprite(color: Color = Color(1, 1, 1)) -> void:
 	if sprite == null:
@@ -153,6 +178,33 @@ func _physics_process(delta: float) -> void:
 					charge_cd = 1.4
 					charge_timer = 0.26
 					charge_dir = dir
+		"bomber":
+			if fuse >= 0.0:
+				fuse -= delta
+				velocity = Vector2.ZERO
+				if sprite:
+					sprite.modulate = Color(1.0, 0.5, 0.3).lerp(Color(1, 1, 1), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.03))
+				if fuse <= 0.0:
+					dead = true
+					_explode()
+					_die(_host())
+					return
+			elif dist < 52.0:
+				fuse = 0.55
+				velocity = Vector2.ZERO
+			else:
+				velocity = dir * speed
+		"healer":
+			if dist < 150.0:
+				velocity = -dir * speed * 0.8
+			elif dist > 220.0:
+				velocity = dir * speed
+			else:
+				velocity = Vector2(-dir.y, dir.x) * speed * 0.4
+			heal_timer -= delta
+			if heal_timer <= 0.0:
+				heal_timer = 2.8
+				_heal_allies()
 		_:
 			velocity = dir * speed
 	move_and_slide()
@@ -205,6 +257,55 @@ func _fire(dir: Vector2) -> void:
 		host.add_child(orb)
 	Sfx.play("cast", 0.7, -10.0)
 
+func _host() -> Node:
+	var host = get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	return host
+
+func _heal_allies() -> void:
+	var healed := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == self or e == null or not is_instance_valid(e) or not e.is_visible_in_tree():
+			continue
+		if global_position.distance_to(e.global_position) > 175.0:
+			continue
+		if float(e.health) >= float(e.max_health) - 0.1 or float(e.health) <= 0.0:
+			continue
+		e.health = minf(float(e.max_health), float(e.health) + float(e.max_health) * 0.22)
+		if e.has_method("_update_hp_bar"):
+			e._update_hp_bar()
+		Fx.burst(_host(), e.global_position, Color(0.45, 1.0, 0.65), 6, 70.0)
+		healed += 1
+	if healed > 0:
+		Sfx.play("pickup", 1.3, -10.0)
+
+# Bombers and volatile elites burst when they die: damage the player and spray orbs.
+func _explode() -> void:
+	if exploded:
+		return
+	exploded = true
+	var host = _host()
+	var radius: float = 82.0 if kind == "bomber" else 68.0
+	Fx.burst(host, global_position, Color(1.0, 0.55, 0.25), 18, radius * 2.4)
+	Sfx.play("hurt", 0.7, -6.0)
+	var players = get_tree().get_nodes_in_group("player")
+	for p in players:
+		if global_position.distance_to(p.global_position) < radius:
+			p.take_damage(damage * 1.25, "enemy")
+	if host:
+		for i in range(6):
+			var ang: float = TAU * float(i) / 6.0
+			var orb = load("res://scenes/Projectile.tscn").instantiate()
+			orb.position = global_position
+			orb.direction = Vector2(cos(ang), sin(ang))
+			orb.speed = 230.0
+			orb.damage = damage * 0.5
+			orb.owner_team = "enemy"
+			orb.sprite_name = "orb"
+			orb.life = 1.2
+			host.add_child(orb)
+
 func _nearest_player() -> Node:
 	var players = get_tree().get_nodes_in_group("player")
 	if players.is_empty():
@@ -221,6 +322,7 @@ func _nearest_player() -> Node:
 func take_damage(amount: float, source: String = "player", crit: bool = false) -> void:
 	if source != "player" or dead or health <= 0.0:
 		return
+	amount *= (1.0 - damage_reduction)
 	health -= amount
 	_update_hp_bar()
 	Fx.flash(self)
@@ -234,10 +336,21 @@ func take_damage(amount: float, source: String = "player", crit: bool = false) -
 		_die(host)
 
 func _die(host: Node) -> void:
-	var value: int = int(round(float(soul_value) * RunState.souls_mult * SaveManager.soul_gain_bonus))
+	if affix == "volatile" or kind == "bomber":
+		_explode()
+	var value: int = int(round(float(soul_value) * RunState.souls_mult * SaveManager.soul_gain_bonus * RunState.omen_souls_mult()))
 	Combat.add_souls(value)
 	UIManager.add_souls(value)
-	RunState.add_ring_xp(RunState.RING_XP_PER_KILL * (2 if elite else 1))
+	RunState.add_ring_xp(int(round(float(RunState.RING_XP_PER_KILL * (2 if elite else 1)) * RunState.omen_xp_mult())))
+	# Grave Splitters break into two smaller husks when killed.
+	if kind == "splitter" and not from_split and host:
+		for i in range(2):
+			var child = load("res://scenes/Enemy.tscn").instantiate()
+			child.position = global_position + Vector2(18.0 if i == 0 else -18.0, randf_range(-10.0, 10.0))
+			host.add_child(child)
+			if child.has_method("set_from_split"):
+				child.set_from_split(true)
+			child.setup(max_health * 0.3, damage * 0.6, speed * 1.15, Color(0.6, 0.95, 0.55), "Hollow Husk")
 	if host:
 		Fx.burst(host, global_position, Color(0.6, 0.9, 1.0), 10, 140.0)
 		Fx.soul_popup(host, global_position, value)
@@ -246,3 +359,6 @@ func _die(host: Node) -> void:
 		host.add_child(orb)
 	Sfx.play("death", 1.0, -4.0)
 	queue_free()
+
+func set_from_split(value: bool) -> void:
+	from_split = value

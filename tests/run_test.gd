@@ -19,8 +19,8 @@ func _ready() -> void:
 	await tree.process_frame
 
 	RunState.reset()
-	RoomGenerator.next_floor_index = 3
-	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(3, 7)
+	RoomGenerator.next_floor_index = 5
+	RoomGenerator.next_floor_data = RoomGenerator.generate_floor(5, 7)
 	var floor_node = load("res://scenes/Floor.tscn").instantiate()
 	add_child(floor_node)
 	await tree.physics_frame
@@ -55,7 +55,7 @@ func _ready() -> void:
 			failures.append("floor 3 did not advance toward the win screen")
 
 	if failures.is_empty():
-		print("RUN_SMOKE_PASS floors=3 bosses=3")
+		print("RUN_SMOKE_PASS floors=5 bosses=5")
 		tree.quit(0)
 	else:
 		for f in failures:

@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.3.0 — "The Deepest Floors" (2026-12-17)
+
+### Five floors, five bosses
+- **The dungeon is now five floors** (was three): 12 / 15 / 20 / 24 / 30 rooms. Beating Floor 5's boss starts the next cycle.
+- **Two new bosses with new AI:** The Silent Choir (Floor 4 — spirals, bullet rings on teleport, summons Choir Acolytes) and the Grave Devourer (Floor 5 — heavy charges, ring bursts, summons Cinder Bombers). New sprites `boss_choir.png`, `boss_devourer.png`.
+- The Ring's resting floor, hub start floor and party size now extend to Floor 5 (1 companion from Floor 2, 2 from Floor 3).
+
+### New enemies & elite affixes
+- **Three new enemy behaviours:** Cinder Bomber (arms a fuse and explodes), Choir Acolyte (heals nearby enemies for 22% max HP every 2.8s), Grave Splitter (splits into two smaller husks on death). Roster is now 9 enemies with new generated sprites.
+- **Elite affixes (Floor 2+):** Frenzied (+40% speed, +10% damage), Warded (35% damage reduction), Volatile (explodes on death with a ring of orbs). Elites and 35% of ordinary enemies can roll one.
+
+### Floor Omens
+- Every floor 2–5 rolls one of six **Omens** for the whole floor: Blood Moon (enemies +20% speed/damage), Iron Hide (+30% enemy HP), Soul Tide (+50% souls), Silence (+25% skill cooldowns), Frenzy (player cooldowns −15%, enemy damage +15%), Grave Wind (+50% Ring XP). Shown in the floor banner and HUD.
+
+### New rooms
+- **Blood Altar:** sacrifice 18% max HP for an immediate boon draft.
+- **Library:** grants a free skill draft if a slot is open (otherwise 30 souls + 8 HP).
+- **Cursed Chest:** 25 souls up front, then springs an ambush; doors stay locked until it is cleared.
+- **Ring Echoes:** on death the Ring remembers the bearer's latest skill (`SaveManager.echo_skill`, persisted); a Library offers that skill first to the next bearer. Shown in the hub.
+
+### Depth & build variety
+- **Seven apex skills** (tier 2) unlock in drafts at Ring level 6: Army of the Dead, Crimson Cathedral, Titan's Fall, Pyre, Nightfall, Volley of Fangs, Rapture. 46 skills total.
+- **Five new boons (26 total):** Vampiric Rite (skill lifesteal), Blink Shock (blink bursts), Undying (epic: survive a killing blow once per floor), Minion Lord (+30% minion damage / +20% HP), Haste (+8% move, faster attacks).
+- Updated Help overlay with the new rules; `DeepTest` added (omens, new enemies, affixes, apex gating, new boons, altar/library/cursed rooms, echo, floor 4 load); FullRunTest now walks all five floors. All tests pass; README/CHANGELOG updated.
+
 ## v1.2.0 — "The Ring Wears Mortals" (2026-12-17)
 
 ### Random mortals & the Ring's wear

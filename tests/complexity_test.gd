@@ -195,7 +195,7 @@ func _ready() -> void:
 			var data = RoomGenerator.generate_floor(f, s)
 			for r in data.get("rooms", []):
 				types[str(r.get("type", ""))] = true
-	for needed in ["start", "combat", "elite", "shrine", "treasure", "boss"]:
+	for needed in ["start", "combat", "elite", "shrine", "treasure", "altar", "library", "cursed", "boss"]:
 		if not types.has(needed):
 			failures.append("room type never generated: " + needed)
 

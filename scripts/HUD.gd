@@ -216,10 +216,11 @@ func _build() -> void:
 	add_child(pause_button)
 
 	flash_label = Label.new()
-	flash_label.position = Vector2(340, 300)
-	flash_label.size = Vector2(600, 44)
+	flash_label.position = Vector2(100, 296)
+	flash_label.size = Vector2(1080, 52)
 	flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	flash_label.add_theme_font_size_override("font_size", 26)
+	flash_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	flash_label.add_theme_font_size_override("font_size", 21)
 	flash_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.9))
 	flash_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	flash_label.add_theme_constant_override("outline_size", 5)
@@ -246,7 +247,11 @@ func show_flash(text: String) -> void:
 	flash_label.modulate.a = 1.0
 
 func show_floor_banner(floor_number: int) -> void:
-	show_flash("Floor %d  ·  The Ring stirs" % floor_number)
+	var omen_txt: String = RunState.omen_name()
+	if RunState.omen != "none":
+		show_flash("Floor %d  ·  %s — %s" % [floor_number, omen_txt, RunState.omen_desc()])
+	else:
+		show_flash("Floor %d  ·  %s" % [floor_number, omen_txt])
 
 func refresh_skills() -> void:
 	var icons: Array[String] = []
@@ -302,6 +307,8 @@ func _process(delta: float) -> void:
 	health_label.text = "HP %d/%d" % [int(ceil(UIManager.health)), int(UIManager.max_health)]
 	souls_label.text = "Souls: %d" % UIManager.souls
 	var ftxt: String = "Floor %d  ·  Rooms %d/%d" % [UIManager.floor_index, UIManager.room_index, UIManager.room_total]
+	if RunState.omen != "none":
+		ftxt += "  ·  " + RunState.omen_name()
 	if SaveManager.cycle > 1:
 		ftxt += "  ·  Cycle %d" % SaveManager.cycle
 	floor_label.text = ftxt
@@ -320,7 +327,7 @@ func _process(delta: float) -> void:
 		for i in range(4):
 			if i < RunState.skills.size():
 				var t: float = float(player.spell_timers[i])
-				var base: float = maxf(0.1, RunState.skill_cd(str(RunState.skills[i])) * RunState.spell_cd_mult)
+				var base: float = maxf(0.1, RunState.skill_cd(str(RunState.skills[i])) * RunState.spell_cd_mult * RunState.omen_cd_mult())
 				_set_cd_display(i, t, base)
 			else:
 				_set_cd_display(i, 0.0, 1.0)

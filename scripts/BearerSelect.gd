@@ -169,7 +169,7 @@ func _begin() -> void:
 	Sfx.play("pickup", 1.0, -2.0)
 	RunState.reset()
 	RunState.build_party(RunState.pending_start_floor)
-	RoomGenerator.next_floor_index = clampi(RunState.pending_start_floor, 1, 3)
+	RoomGenerator.next_floor_index = clampi(RunState.pending_start_floor, 1, RoomGenerator.FLOOR_COUNT)
 	RoomGenerator.next_floor_data = {}
 	Combat.run_souls = 0
 	Combat.run_kills = 0

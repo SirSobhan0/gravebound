@@ -11,7 +11,7 @@ func _ready() -> void:
 			upgrades += 1
 			upgrade_max += SaveManager.upgrade_max_level(i)
 	var boss_count := 0
-	for f in [1, 2, 3]:
+	for f in [1, 2, 3, 4, 5]:
 		var data = RoomGenerator.generate_floor(f, 42)
 		for r in data.get("rooms", []):
 			if r.get("is_boss", false):
@@ -30,5 +30,8 @@ func _ready() -> void:
 	var player_script = load("res://scripts/Player.gd")
 	var has_skills: bool = player_script != null
 	var party_pool: int = RunState.COMPANION_POOL.size()
-	print("INVENTORY enemy_types=%d minion_types=%d meta_upgrades=%d upgrade_max_levels=%d bearers=%d bosses=%d floors=3 skills=%d schools=%d max_skill_slots=%d party_pool=%d boons=%d capped_boons=%d ring_max_level=%d skills_script=%s" % [enemies, minions, upgrades, upgrade_max, bearers, boss_count, skills, schools.size(), RunState.MAX_SKILL_SLOTS, party_pool, boons, capped, RunState.RING_MAX_LEVEL, str(has_skills)])
+	var boss_styles := {}
+	for f in [1, 2, 3, 4, 5]:
+		boss_styles[RoomGenerator.boss_kind(f)] = true
+	print("INVENTORY enemy_types=%d minion_types=%d meta_upgrades=%d upgrade_max_levels=%d bearers=%d bosses=%d boss_styles=%d floors=%d omens=%d skills=%d schools=%d max_skill_slots=%d party_pool=%d boons=%d capped_boons=%d ring_max_level=%d skills_script=%s" % [enemies, minions, upgrades, upgrade_max, bearers, boss_count, boss_styles.size(), RoomGenerator.FLOOR_COUNT, RoomGenerator.OMENS.size() - 1, skills, schools.size(), RunState.MAX_SKILL_SLOTS, party_pool, boons, capped, RunState.RING_MAX_LEVEL, str(has_skills)])
 	get_tree().quit(0)

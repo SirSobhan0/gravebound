@@ -178,7 +178,7 @@ func _trigger_skill(slot: int) -> void:
 	if slot >= RunState.skills.size():
 		return
 	cast_skill(slot)
-	spell_timers[slot] = skill_cooldowns[slot] * RunState.spell_cd_mult
+	spell_timers[slot] = skill_cooldowns[slot] * RunState.spell_cd_mult * RunState.omen_cd_mult()
 	if RunState.arcane_echo_chance > 0.0 and randf() < RunState.arcane_echo_chance:
 		spell_timers[slot] = 0.0
 		Fx.burst(_host(), global_position, Color(0.65, 0.9, 1.0), 10, 120.0)
@@ -216,6 +216,14 @@ func start_blink(dir: Vector2) -> void:
 	Fx.burst(_host(), start_pos, Color(0.55, 0.45, 1.0), 8, 120.0)
 	if struck > 0.0 and RunState.lifesteal > 0.0:
 		heal(struck * RunState.lifesteal)
+	if RunState.blink_shock > 0.0:
+		var burst_dmg: float = RunState.blink_shock * RunState.damage_dealt_mult
+		for enemy in get_tree().get_nodes_in_group("enemy"):
+			if enemy == null or not is_instance_valid(enemy) or not enemy.is_visible_in_tree():
+				continue
+			if target.distance_to(enemy.global_position) < 95.0:
+				enemy.take_damage(burst_dmg, "player")
+		Fx.burst(_host(), target, Color(0.7, 0.5, 1.0), 12, 110.0)
 
 func _spawn_ghost_at(pos: Vector2, alpha_mult: float) -> void:
 	if sprite == null or sprite.texture == null:
@@ -235,7 +243,7 @@ func _spawn_ghost_at(pos: Vector2, alpha_mult: float) -> void:
 	tw.tween_callback(g.queue_free)
 
 func attack() -> void:
-	attack_timer = attack_cooldown * RunState.attack_cd_mult
+	attack_timer = attack_cooldown * RunState.attack_cd_mult * RunState.omen_cd_mult()
 	var is_crit: bool = randf() < (0.05 + SaveManager.crit_chance + RunState.crit_bonus)
 	var dmg: float = base_attack() * RunState.melee_mult * RunState.damage_dealt_mult * (1.6 if is_crit else 1.0)
 	Sfx.play("crit" if is_crit else "hit", randf_range(0.95, 1.1), -3.0)
@@ -326,6 +334,8 @@ func _cast_nova(data: Dictionary, base: float) -> void:
 		heal(flat_heal + dealt * leech)
 	elif flat_heal > 0.0:
 		heal(flat_heal)
+	if dealt > 0.0 and RunState.skill_leech > 0.0:
+		heal(dealt * RunState.skill_leech)
 
 func _cast_rend(data: Dictionary, base: float) -> void:
 	var best = null
@@ -343,6 +353,8 @@ func _cast_rend(data: Dictionary, base: float) -> void:
 		var dmg: float = base * float(data.get("mult", 2.6))
 		best.take_damage(dmg, "player")
 		heal(dmg * float(data.get("heal", 0.18)))
+		if RunState.skill_leech > 0.0:
+			heal(dmg * RunState.skill_leech)
 		if host:
 			Fx.burst(host, best.global_position, Color(1.0, 0.35, 0.5), 16, 170.0)
 		Sfx.play("drain", 1.0, -2.0)
@@ -373,7 +385,7 @@ func _cast_summon(data: Dictionary) -> void:
 			hp = 130.0
 			dmg = 22.0
 			spd = 95.0
-		minion.setup(hp * SaveManager.minion_health_bonus, dmg, spd, use_kind)
+		minion.setup(hp * SaveManager.minion_health_bonus * RunState.minion_hp_mult, dmg * RunState.minion_dmg_mult, spd, use_kind)
 		_spawn(minion)
 		spawned += 1
 	if spawned > 0:
@@ -439,6 +451,15 @@ func take_damage(amount: float, source: String) -> void:
 	Fx.spawn_damage(_host(), global_position + Vector2(0.0, -26.0), amount, false, Color(1.0, 0.45, 0.45))
 	Fx.flash(self)
 	Sfx.play("hurt", 1.0, -2.0)
+	if health <= 0.0 and RunState.revives_left > 0:
+		RunState.revives_left -= 1
+		health = 1.0
+		UIManager.set_health(health, max_health_value())
+		invuln = 1.6
+		shake = 12.0
+		Fx.burst(_host(), global_position, Color(1.0, 0.85, 0.5), 24, 180.0)
+		Sfx.play("pickup", 0.6, -1.0)
+		return
 	if health <= 0.0:
 		health = 0.0
 		died.emit()
